@@ -102,10 +102,10 @@ class DocumentAuditItem {
 
 class ClientDocument {
   final String id;
-  final String title;
+  String title;
   final String originalName;
   final String category;
-  final String fileSize;
+  String fileSize;
   final String fileType;
   final String companyId;
   final String companyName;
@@ -128,6 +128,7 @@ class ClientDocument {
   String? signedBy;
   String? signedAt;
   String? signatureSealId;
+  String? folder; // 'Accounting', 'Corporate', 'Personal', 'Other', 'Unsorted', or custom
 
   ClientDocument({
     required this.id,
@@ -157,7 +158,59 @@ class ClientDocument {
     this.signedBy,
     this.signedAt,
     this.signatureSealId,
+    this.folder,
   }) : auditTrail = auditTrail ?? [];
+
+  String get effectiveFolder {
+    if (folder != null && folder!.isNotEmpty) return folder!;
+    final cat = category.toLowerCase();
+    final t = title.toLowerCase();
+    if (cat.contains('account') ||
+        cat.contains('financial') ||
+        cat.contains('balance') ||
+        cat.contains('tax') ||
+        cat.contains('audit') ||
+        cat.contains('invoice') ||
+        t.contains('account') ||
+        t.contains('financial') ||
+        t.contains('balance') ||
+        t.contains('statement') ||
+        t.contains('invoice') ||
+        t.contains('bank_in')) {
+      return 'Accounting';
+    }
+    if (cat.contains('corporate') ||
+        cat.contains('section 68') ||
+        cat.contains('section 58') ||
+        cat.contains('section 46') ||
+        cat.contains('section 78') ||
+        cat.contains('resolution') ||
+        cat.contains('allotment') ||
+        cat.contains('ssm') ||
+        cat.contains('register') ||
+        cat.contains('return') ||
+        t.contains('resolution') ||
+        t.contains('return') ||
+        t.contains('section') ||
+        t.contains('register') ||
+        t.contains('annual return')) {
+      return 'Corporate';
+    }
+    if (cat.contains('kyc') ||
+        cat.contains('identity') ||
+        cat.contains('passport') ||
+        cat.contains('nric') ||
+        cat.contains('director') ||
+        cat.contains('personal') ||
+        t.contains('passport') ||
+        t.contains('resume') ||
+        t.contains('profile') ||
+        t.contains('nric') ||
+        t.contains('declaration')) {
+      return 'Personal';
+    }
+    return 'Other';
+  }
 
   factory ClientDocument.fromJson(Map<String, dynamic> json) {
     return ClientDocument(
@@ -199,6 +252,7 @@ class ClientDocument {
       signedBy: json['signedBy'],
       signedAt: json['signedAt'],
       signatureSealId: json['signatureSealId'],
+      folder: json['folder'],
     );
   }
 
@@ -230,6 +284,7 @@ class ClientDocument {
         if (signatureSealId != null) 'signatureSealId': signatureSealId,
         if (reviewDetails != null) 'reviewDetails': reviewDetails!.toJson(),
         'auditTrail': auditTrail.map((a) => a.toJson()).toList(),
+        if (folder != null) 'folder': folder,
       };
 }
 

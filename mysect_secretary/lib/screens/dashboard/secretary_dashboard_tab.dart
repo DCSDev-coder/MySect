@@ -3,17 +3,20 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/secretary_compliance_service.dart';
 import '../../services/secretary_document_service.dart';
+import '../../services/secretary_filing_service.dart';
 import '../companies/company_documents_folder_page.dart';
 
 class SecretaryDashboardTab extends StatefulWidget {
   final VoidCallback onNavigateToQueue;
   final VoidCallback? onNavigateToCompanies;
+  final VoidCallback? onNavigateToSubmissions;
   final VoidCallback? onNavigateToSubscription;
 
   const SecretaryDashboardTab({
     super.key,
     required this.onNavigateToQueue,
     this.onNavigateToCompanies,
+    this.onNavigateToSubmissions,
     this.onNavigateToSubscription,
   });
 
@@ -35,6 +38,7 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
       animation: Listenable.merge([
         service,
         SecretaryComplianceService.instance,
+        SecretaryFilingService.instance,
       ]),
       builder: (context, _) {
         final companies = service.clientCompanies;
@@ -53,41 +57,42 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Page Greeting
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Welcome back, ${service.profile.name}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: isMobile ? 18 : 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0F172A),
+                  // Page Greeting (Desktop only; mobile uses universal AppTopHeader)
+                  if (!isMobile)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome back, ${service.profile.name}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF0F172A),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                service.profile.firmName,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: const Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
+                                const SizedBox(height: 1),
+                                Text(
+                                  service.profile.firmName,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    color: const Color(0xFF64748B),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
 
                   // SSM Portfolio Billing Hero Strip
                   Container(
@@ -198,20 +203,6 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
                                 ),
                               ),
                             ),
-                            if (widget.onNavigateToSubscription != null) ...[
-                              const SizedBox(width: 6),
-                              InkWell(
-                                onTap: widget.onNavigateToSubscription,
-                                child: Text(
-                                  'Billing →',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF93C5FD),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ],

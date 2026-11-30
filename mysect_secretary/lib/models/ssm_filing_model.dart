@@ -68,6 +68,66 @@ extension SsmFilingStatusExtension on SsmFilingStatus {
         return const Color(0xFFECFDF5);
     }
   }
+
+  IconData get icon {
+    switch (this) {
+      case SsmFilingStatus.waitingSecretaryReview:
+        return Icons.hourglass_top_rounded;
+      case SsmFilingStatus.secretaryReplied:
+        return Icons.mark_chat_unread_rounded;
+      case SsmFilingStatus.waitingClientApproval:
+        return Icons.draw_rounded;
+      case SsmFilingStatus.lodgedToSsm:
+        return Icons.account_balance_rounded;
+      case SsmFilingStatus.completed:
+        return Icons.check_circle_rounded;
+    }
+  }
+}
+
+class SsmMessage {
+  final String id;
+  final String senderName;
+  final String senderRole;
+  final String text;
+  final String time;
+  final bool isFromSecretary;
+  final List<String> attachments;
+
+  const SsmMessage({
+    required this.id,
+    required this.senderName,
+    required this.senderRole,
+    required this.text,
+    required this.time,
+    required this.isFromSecretary,
+    this.attachments = const [],
+  });
+
+  factory SsmMessage.fromJson(Map<String, dynamic> json) {
+    return SsmMessage(
+      id: json['id'] ?? '',
+      senderName: json['senderName'] ?? '',
+      senderRole: json['senderRole'] ?? '',
+      text: json['text'] ?? '',
+      time: json['time'] ?? '',
+      isFromSecretary: json['isFromSecretary'] ?? false,
+      attachments: (json['attachments'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'senderName': senderName,
+        'senderRole': senderRole,
+        'text': text,
+        'time': time,
+        'isFromSecretary': isFromSecretary,
+        'attachments': attachments,
+      };
 }
 
 class SsmTimelineStep {
@@ -135,7 +195,15 @@ class SsmFiling {
   final String deadline;
   SsmFilingStatus status;
   final List<String> attachedFiles;
+  final List<SsmMessage> messages;
   List<SsmTimelineStep> timeline;
+  final bool hasStamping;
+  final String? stampingCategory;
+  final double stampingFee;
+  String? stampingStatus;
+  final String? stampingPaymentStatus;
+  String? stampingCertNo;
+  final double totalPaymentAmount;
 
   SsmFiling({
     required this.id,
@@ -152,8 +220,56 @@ class SsmFiling {
     required this.deadline,
     required this.status,
     required this.attachedFiles,
+    List<SsmMessage>? messages,
     required this.timeline,
-  });
+    this.hasStamping = false,
+    this.stampingCategory,
+    this.stampingFee = 0.0,
+    this.stampingStatus,
+    this.stampingPaymentStatus,
+    this.stampingCertNo,
+    this.totalPaymentAmount = 0.0,
+  }) : messages = messages ?? [];
+
+  SsmFiling copyWith({
+    SsmFilingStatus? status,
+    List<String>? attachedFiles,
+    List<SsmMessage>? messages,
+    List<SsmTimelineStep>? timeline,
+    bool? hasStamping,
+    String? stampingCategory,
+    double? stampingFee,
+    String? stampingStatus,
+    String? stampingPaymentStatus,
+    String? stampingCertNo,
+    double? totalPaymentAmount,
+  }) {
+    return SsmFiling(
+      id: id,
+      referenceNo: referenceNo,
+      companyId: companyId,
+      companyName: companyName,
+      companySsmNo: companySsmNo,
+      assignedSecretary: assignedSecretary,
+      assignedFirmName: assignedFirmName,
+      filingType: filingType,
+      title: title,
+      description: description,
+      submittedDate: submittedDate,
+      deadline: deadline,
+      status: status ?? this.status,
+      attachedFiles: attachedFiles ?? List<String>.from(this.attachedFiles),
+      messages: messages ?? List<SsmMessage>.from(this.messages),
+      timeline: timeline ?? List<SsmTimelineStep>.from(this.timeline),
+      hasStamping: hasStamping ?? this.hasStamping,
+      stampingCategory: stampingCategory ?? this.stampingCategory,
+      stampingFee: stampingFee ?? this.stampingFee,
+      stampingStatus: stampingStatus ?? this.stampingStatus,
+      stampingPaymentStatus: stampingPaymentStatus ?? this.stampingPaymentStatus,
+      stampingCertNo: stampingCertNo ?? this.stampingCertNo,
+      totalPaymentAmount: totalPaymentAmount ?? this.totalPaymentAmount,
+    );
+  }
 
   int get currentStepIndex {
     for (int i = timeline.length - 1; i >= 0; i--) {
@@ -178,6 +294,7 @@ class SsmFiling {
     }
 
     final rawTimeline = json['timeline'] as List<dynamic>? ?? [];
+    final rawMessages = json['messages'] as List<dynamic>? ?? [];
 
     return SsmFiling(
       id: json['id'] ?? 'SSM-01',
@@ -196,7 +313,15 @@ class SsmFiling {
       deadline: json['deadline'] ?? '2026-11-14',
       status: parsedStatus,
       attachedFiles: (json['attachedFiles'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
-      timeline: rawTimeline.map((e) => SsmTimelineStep.fromJson(e as Map<String, dynamic>)).toList(),
+      messages: rawMessages.map((e) => SsmMessage.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      timeline: rawTimeline.map((e) => SsmTimelineStep.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      hasStamping: json['hasStamping'] == true,
+      stampingCategory: json['stampingCategory']?.toString(),
+      stampingFee: (json['stampingFee'] as num?)?.toDouble() ?? 0.0,
+      stampingStatus: json['stampingStatus']?.toString(),
+      stampingPaymentStatus: json['stampingPaymentStatus']?.toString(),
+      stampingCertNo: json['stampingCertNo']?.toString(),
+      totalPaymentAmount: (json['totalPaymentAmount'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -215,7 +340,15 @@ class SsmFiling {
         'deadline': deadline,
         'status': status.name,
         'attachedFiles': attachedFiles,
+        'messages': messages.map((e) => e.toJson()).toList(),
         'timeline': timeline.map((e) => e.toJson()).toList(),
+        'hasStamping': hasStamping,
+        'stampingCategory': stampingCategory,
+        'stampingFee': stampingFee,
+        'stampingStatus': stampingStatus,
+        'stampingPaymentStatus': stampingPaymentStatus,
+        'stampingCertNo': stampingCertNo,
+        'totalPaymentAmount': totalPaymentAmount,
       };
 }
 

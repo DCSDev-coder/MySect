@@ -13,6 +13,7 @@ import '../dashboard/secretary_dashboard_tab.dart';
 import '../profile/secretary_profile_tab.dart';
 import '../settings/secretary_settings_page.dart';
 import '../settings/secretary_subscription_page.dart';
+import '../submissions/secretary_submissions_tab.dart';
 
 class MainNavigationShell extends StatefulWidget {
   final int initialIndex;
@@ -31,7 +32,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 5);
+    _currentIndex = widget.initialIndex.clamp(0, 6);
   }
 
   void _onTabSelected(int index) {
@@ -82,6 +83,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         return 'Firm Settings & Security';
       case 5:
         return 'Company Billing & SSM Portfolio';
+      case 6:
+        return 'Chats';
       default:
         return 'Secretary Workspace';
     }
@@ -145,6 +148,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               SecretaryDashboardTab(
                 onNavigateToQueue: () => _onTabSelected(1),
                 onNavigateToCompanies: () => _onTabSelected(2),
+                onNavigateToSubmissions: () => _onTabSelected(6),
                 onNavigateToSubscription: () {
                   if (isDesktop) {
                     _onTabSelected(5);
@@ -187,6 +191,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
               const SecretarySettingsPage(isEmbedded: true),
               const SecretarySubscriptionPage(isEmbedded: true),
+              const SecretarySubmissionsTab(),
             ];
 
             if (isDesktop) {
@@ -232,7 +237,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             String? headerTitle;
             String? headerSubtitle;
 
-            if (_currentIndex == 1) {
+            if (_currentIndex == 0) {
+              headerTitle = 'Welcome back, ${service.profile.name}';
+              headerSubtitle = service.profile.firmName;
+            } else if (_currentIndex == 1) {
               headerTitle = 'Review Queue';
               headerSubtitle = 'Awaiting licensed endorsement';
             } else if (_currentIndex == 2) {
@@ -241,52 +249,48 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             } else if (_currentIndex == 3) {
               headerTitle = 'Secretary Profile';
               headerSubtitle = 'Practitioner credentials & firm settings';
+            } else if (_currentIndex == 6) {
+              headerTitle = 'Chats';
+              headerSubtitle = 'Client conversations & statutory threads';
             }
+
+            final mobileIndex =
+                (_currentIndex == 4 || _currentIndex == 5) ? 3 : _currentIndex;
 
             return Scaffold(
               backgroundColor: Colors.white,
               body: SafeArea(
-                top: true,
+                top: false,
                 bottom: false,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1024),
-                    child: Column(
-                      children: [
-                        AppTopHeader(
-                          title: headerTitle,
-                          subtitle: headerSubtitle,
-                          badge: headerBadge,
-                        ),
-                        Expanded(
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeTop: true,
-                            child: Stack(
-                              children: [
-                                IndexedStack(
-                                  index: _currentIndex >= 4 ? 3 : _currentIndex,
-                                  children: tabs,
-                                ),
-                                if (_isSwitchingTab) _buildLoadingOverlay(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                child: Column(
+                  children: [
+                    AppTopHeader(
+                      title: headerTitle,
+                      subtitle: headerSubtitle,
+                      badge: headerBadge,
+                      showNotificationBell: _currentIndex == 0,
                     ),
-                  ),
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: Stack(
+                          children: [
+                            IndexedStack(
+                              index: mobileIndex,
+                              children: tabs,
+                            ),
+                            if (_isSwitchingTab) _buildLoadingOverlay(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              bottomNavigationBar: Center(
-                heightFactor: 1.0,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1024),
-                  child: CustomBottomNavBar(
-                    currentIndex: _currentIndex >= 4 ? 3 : _currentIndex,
-                    onTap: _onTabSelected,
-                  ),
-                ),
+              bottomNavigationBar: CustomBottomNavBar(
+                currentIndex: mobileIndex,
+                onTap: _onTabSelected,
               ),
             );
           },

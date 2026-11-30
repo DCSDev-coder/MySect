@@ -27,7 +27,7 @@ class AppTopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
-    final elevatedTop = topPadding > 20 ? (topPadding + 6.0) : 34.0;
+    final elevatedTop = topPadding > 0 ? (topPadding + 8.0) : 16.0;
     final isTransparent = backgroundColor == null || backgroundColor == Colors.transparent;
 
     final header = Padding(
@@ -35,124 +35,108 @@ class AppTopHeader extends StatelessWidget {
         left: 16.0,
         top: elevatedTop,
         right: 16.0,
-        bottom: 8.0,
+        bottom: 10.0,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Row 1: Brand Logo & Notification Bell (Always present)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/mysect_logo.png',
-                width: 56,
-                fit: BoxFit.contain,
-              ),
-              if (trailing != null)
-                trailing!
-              else if (showNotificationBell)
-                AnimatedBuilder(
-                  animation: SecretaryNotificationService.instance,
-                  builder: (context, _) {
-                    final unreadCount =
-                        SecretaryNotificationService.instance.unreadCount;
-                    return IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          const Icon(
-                            Icons.notifications_none,
-                            color: Colors.black87,
-                            size: 24,
-                          ),
-                          if (unreadCount > 0)
-                            Positioned(
-                              right: 1,
-                              top: 1,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFDC2626),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      onPressed: onNotificationTap ??
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const SecretaryNotificationsPage(),
-                              ),
-                            );
-                          },
-                    );
-                  },
-                )
-              else
-                const SizedBox(width: 24, height: 24),
-            ],
-          ),
-
-          // Row 2: Page Title & Badge (When navigating subtabs)
-          if (title != null) ...[
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 1),
+      child: SizedBox(
+        height: 46,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: title != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          subtitle!,
+                          title!,
                           style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF64748B),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0F172A),
+                            height: 1.2,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF64748B),
+                              height: 1.25,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                       ],
-                    ],
-                  ),
-                ),
-                if (badge != null) ...[
-                  const SizedBox(width: 8),
-                  badge!,
-                ],
-              ],
+                    )
+                  : const SizedBox.shrink(),
             ),
+            if (badge != null) ...[
+              const SizedBox(width: 8),
+              badge!,
+            ],
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing!,
+            ] else if (showNotificationBell) ...[
+              const SizedBox(width: 8),
+              AnimatedBuilder(
+                animation: SecretaryNotificationService.instance,
+                builder: (context, _) {
+                  final unreadCount =
+                      SecretaryNotificationService.instance.unreadCount;
+                  return IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const Icon(
+                          Icons.notifications_none,
+                          color: Colors.black87,
+                          size: 24,
+                        ),
+                        if (unreadCount > 0)
+                          Positioned(
+                            right: 1,
+                            top: 1,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDC2626),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    onPressed: onNotificationTap ??
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const SecretaryNotificationsPage(),
+                            ),
+                          );
+                        },
+                  );
+                },
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
 

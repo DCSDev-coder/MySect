@@ -22,6 +22,35 @@ class SecretaryFilingService extends ChangeNotifier {
   List<SsmFiling> get filings => List.unmodifiable(_filings);
   bool get isSyncing => _isSyncing;
 
+  int get waitingReviewCount => _filings
+      .where((f) => f.status == SsmFilingStatus.waitingSecretaryReview)
+      .length;
+  int get repliedCount =>
+      _filings.where((f) => f.status == SsmFilingStatus.secretaryReplied).length;
+  int get waitingApprovalCount => _filings
+      .where((f) => f.status == SsmFilingStatus.waitingClientApproval)
+      .length;
+  int get lodgedCount =>
+      _filings.where((f) => f.status == SsmFilingStatus.lodgedToSsm).length;
+  int get completedCount =>
+      _filings.where((f) => f.status == SsmFilingStatus.completed).length;
+  int get stampingPendingCount => _filings
+      .where(
+        (f) =>
+            f.hasStamping &&
+            (f.stampingStatus == null ||
+                !f.stampingStatus!.toLowerCase().contains('endorsed')),
+      )
+      .length;
+
+  /// Filings that need immediate secretary attention (awaiting review or client replied)
+  int get actionRequiredCount => waitingReviewCount;
+
+  SsmFiling? getFilingById(String id) {
+    final matches = _filings.where((f) => f.id == id);
+    return matches.isNotEmpty ? matches.first : null;
+  }
+
   SsmFiling? getFilingByRefOrCompany(String refNo, String companyName) {
     if (refNo.isNotEmpty) {
       final match = _filings.where(
@@ -58,6 +87,24 @@ class SecretaryFilingService extends ChangeNotifier {
           'DCS_Management_Accounts_FY2026.pdf (2.4 MB)',
           'Director_Declaration_Form.pdf (850 KB)',
           'Bank_Statement_Confirmation.pdf (1.1 MB)',
+        ],
+        hasStamping: true,
+        stampingCategory: 'Share Transfer / Statutory Instrument',
+        stampingFee: 45.0,
+        stampingStatus: 'Pending LHDN Endorsement',
+        stampingPaymentStatus: 'Paid (FPX)',
+        totalPaymentAmount: 245.0,
+        messages: [
+          const SsmMessage(
+            id: 'msg-ssm01-1',
+            senderName: 'Adam Bin Hamzah',
+            senderRole: 'Managing Director (Client)',
+            text:
+                'Hi Mei Ling, we have uploaded the FY2026 management accounts and director declaration for Section 68. Also added LHDN stamping.',
+            time: '20 Oct, 2:30 PM',
+            isFromSecretary: false,
+            attachments: ['DCS_Management_Accounts_FY2026.pdf'],
+          ),
         ],
         timeline: [
           const SsmTimelineStep(
@@ -109,6 +156,26 @@ class SecretaryFilingService extends ChangeNotifier {
         attachedFiles: [
           'Dato_Adam_Profile_Resume.pdf (1.2 MB)',
           'Draft_Board_Resolution_Director.docx (420 KB)',
+        ],
+        messages: [
+          const SsmMessage(
+            id: 'msg-ssm02-1',
+            senderName: 'Adam Bin Hamzah',
+            senderRole: 'Managing Director (Client)',
+            text:
+                'Submitted Dato Adam appointment details for Section 58 lodgement.',
+            time: '18 Oct, 10:00 AM',
+            isFromSecretary: false,
+          ),
+          const SsmMessage(
+            id: 'msg-ssm02-2',
+            senderName: 'Lim Mei Ling (MIA)',
+            senderRole: 'Licensed Corporate Secretary',
+            text:
+                'Hi Dato Adam, please upload the signed Form 48A (Declaration by a Person Before Appointment as Director) and a clearer copy of the NRIC under Section 201.',
+            time: '19 Oct, 11:20 AM',
+            isFromSecretary: true,
+          ),
         ],
         timeline: [
           const SsmTimelineStep(
@@ -301,6 +368,337 @@ class SecretaryFilingService extends ChangeNotifier {
 
     // Push to backend
     await _pushFilingUpdateToBackend(filing);
+  }
+
+  String _formattedNow() =>
+      DateFormat('dd MMM yyyy, h:mm a').format(DateTime.now());
+
+  Future<void> sendSecretaryReply({
+    required String filingId,
+    required String messageText,
+    required String secretaryName,
+    String secretaryRole = 'Licensed Corporate Secretary',
+    List<String> attachments = const [],
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final updatedMessages = [
+      ...filing.messages,
+      SsmMessage(
+        id: 'sec-msg-${DateTime.now().millisecondsSinceEpoch}',
+        senderName: secretaryName,
+        senderRole: secretaryRole,
+        text: messageText,
+        time: timeStr,
+        isFromSecretary: true,
+        attachments: attachments,
+      ),
+    ];
+
+    final updatedFiles = List<String>.from(filing.attachedFiles);
+    for (final att in attachments) {
+      if (!updatedFiles.contains(att)) {
+        updatedFiles.add(att);
+      }
+    }
+
+    final updatedTimeline = [
+      ...filing.timeline,
+      SsmTimelineStep(
+        title: 'Secretary Replied to Client',
+        description: messageText,
+        timestamp: timeStr,
+        isCompleted: false,
+        isCurrent: true,
+      ),
+    ];
+
+    final updated = filing.copyWith(
+      status: SsmFilingStatus.secretaryReplied,
+      messages: updatedMessages,
+      attachedFiles: updatedFiles,
+      timeline: updatedTimeline,
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<void> requestClientApproval({
+    required String filingId,
+    required String secretaryName,
+    String? draftFileName,
+    String? note,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final files = List<String>.from(filing.attachedFiles);
+    if (draftFileName != null &&
+        draftFileName.isNotEmpty &&
+        !files.contains(draftFileName)) {
+      files.add(draftFileName);
+    }
+
+    final msgText = note?.isNotEmpty == true
+        ? note!
+        : 'Prepared statutory draft${draftFileName != null ? ' ($draftFileName)' : ''} for Director review and digital sign-off.';
+
+    final updated = filing.copyWith(
+      status: SsmFilingStatus.waitingClientApproval,
+      attachedFiles: files,
+      messages: [
+        ...filing.messages,
+        SsmMessage(
+          id: 'sec-appr-${DateTime.now().millisecondsSinceEpoch}',
+          senderName: secretaryName,
+          senderRole: 'Licensed Corporate Secretary',
+          text: msgText,
+          time: timeStr,
+          isFromSecretary: true,
+          attachments: draftFileName != null ? [draftFileName] : const [],
+        ),
+      ],
+      timeline: [
+        ...filing.timeline.map((t) => t.copyWith(isCurrent: false)),
+        SsmTimelineStep(
+          title: 'Draft Issued for Client Approval',
+          description: msgText,
+          timestamp: timeStr,
+          isCompleted: false,
+          isCurrent: true,
+        ),
+      ],
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<void> markLodgedToSsm({
+    required String filingId,
+    required String secretaryName,
+    String? mbrsRef,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final refLabel = (mbrsRef != null && mbrsRef.trim().isNotEmpty)
+        ? mbrsRef.trim()
+        : 'MBRS-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 100000}';
+    final msgText =
+        'All documents verified. Officially lodged to SSM MBRS portal (Ref: $refLabel).';
+
+    final updated = filing.copyWith(
+      status: SsmFilingStatus.lodgedToSsm,
+      messages: [
+        ...filing.messages,
+        SsmMessage(
+          id: 'sec-lodge-${DateTime.now().millisecondsSinceEpoch}',
+          senderName: secretaryName,
+          senderRole: 'Licensed Corporate Secretary',
+          text: msgText,
+          time: timeStr,
+          isFromSecretary: true,
+        ),
+      ],
+      timeline: [
+        ...filing.timeline.map((t) => t.copyWith(isCompleted: true, isCurrent: false)),
+        SsmTimelineStep(
+          title: 'Submitted to SSM MBRS',
+          description: 'Lodged under reference $refLabel.',
+          timestamp: timeStr,
+          isCompleted: true,
+          isCurrent: true,
+        ),
+      ],
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<void> markCompleted({
+    required String filingId,
+    required String secretaryName,
+    String? receiptFileName,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final files = List<String>.from(filing.attachedFiles);
+    if (receiptFileName != null &&
+        receiptFileName.isNotEmpty &&
+        !files.contains(receiptFileName)) {
+      files.add(receiptFileName);
+    }
+
+    final msgText =
+        'SSM has registered and endorsed this filing.${receiptFileName != null ? ' Official receipt attached ($receiptFileName).' : ''} Filing is now complete.';
+
+    final updated = filing.copyWith(
+      status: SsmFilingStatus.completed,
+      attachedFiles: files,
+      messages: [
+        ...filing.messages,
+        SsmMessage(
+          id: 'sec-comp-${DateTime.now().millisecondsSinceEpoch}',
+          senderName: secretaryName,
+          senderRole: 'Licensed Corporate Secretary',
+          text: msgText,
+          time: timeStr,
+          isFromSecretary: true,
+          attachments: receiptFileName != null ? [receiptFileName] : const [],
+        ),
+      ],
+      timeline: [
+        ...filing.timeline.map((t) => t.copyWith(isCompleted: true, isCurrent: false)),
+        SsmTimelineStep(
+          title: 'SSM Registration Acknowledged & Completed',
+          description: msgText,
+          timestamp: timeStr,
+          isCompleted: true,
+          isCurrent: false,
+        ),
+      ],
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<void> updateStampingStatus({
+    required String filingId,
+    required String secretaryName,
+    required String status,
+    String? certNo,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final resolvedCert = (certNo != null && certNo.trim().isNotEmpty)
+        ? certNo.trim()
+        : 'LHDN-STMP-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 100000}';
+    final msgText =
+        'LHDN Stamping updated to "$status" (Certificate No: $resolvedCert).';
+
+    final updated = filing.copyWith(
+      hasStamping: true,
+      stampingStatus: status,
+      stampingCertNo: resolvedCert,
+      messages: [
+        ...filing.messages,
+        SsmMessage(
+          id: 'sec-stmp-${DateTime.now().millisecondsSinceEpoch}',
+          senderName: secretaryName,
+          senderRole: 'Licensed Corporate Secretary',
+          text: msgText,
+          time: timeStr,
+          isFromSecretary: true,
+        ),
+      ],
+      timeline: [
+        ...filing.timeline,
+        SsmTimelineStep(
+          title: 'LHDN Stamping: $status',
+          description: 'Certificate $resolvedCert',
+          timestamp: timeStr,
+          isCompleted: status.toLowerCase().contains('endorsed'),
+        ),
+      ],
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<void> attachFileToFiling({
+    required String filingId,
+    required String fileName,
+    required String secretaryName,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1 || fileName.trim().isEmpty) return;
+
+    final filing = _filings[idx];
+    final files = List<String>.from(filing.attachedFiles);
+    if (!files.contains(fileName.trim())) {
+      files.add(fileName.trim());
+    }
+    final updated = filing.copyWith(attachedFiles: files);
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
+  }
+
+  Future<SsmFiling> createSubmissionForClient({
+    required String companyName,
+    required String companySsmNo,
+    required String filingType,
+    required String title,
+    required String description,
+    required String deadline,
+    required String secretaryName,
+    required String firmName,
+    List<String> attachedFiles = const [],
+    SsmFilingStatus initialStatus = SsmFilingStatus.waitingClientApproval,
+  }) async {
+    final now = DateTime.now();
+    final timeStr = _formattedNow();
+    final refNo =
+        'SSM/${filingType.contains('68') ? 'S68' : filingType.contains('58') ? 'S58' : filingType.contains('46') ? 'S46' : filingType.contains('78') ? 'S78' : 'GEN'}/${now.year}/${(now.millisecondsSinceEpoch % 90000) + 10000}';
+    final newFiling = SsmFiling(
+      id: 'SSM-${now.millisecondsSinceEpoch}',
+      referenceNo: refNo,
+      companyId: 'comp-01',
+      companyName: companyName,
+      companySsmNo: companySsmNo,
+      assignedSecretary: secretaryName,
+      assignedFirmName: firmName,
+      filingType: filingType,
+      title: title,
+      description: description,
+      submittedDate: now,
+      deadline: deadline,
+      status: initialStatus,
+      attachedFiles: attachedFiles,
+      messages: [
+        SsmMessage(
+          id: 'sec-init-${now.millisecondsSinceEpoch}',
+          senderName: secretaryName,
+          senderRole: 'Licensed Corporate Secretary',
+          text:
+              'Prepared $filingType ($title) for $companyName. Please review and respond.',
+          time: timeStr,
+          isFromSecretary: true,
+          attachments: attachedFiles,
+        ),
+      ],
+      timeline: [
+        SsmTimelineStep(
+          title: 'Initiated by Licensed Secretary',
+          description: '$filingType prepared by $secretaryName.',
+          timestamp: timeStr,
+          isCompleted: true,
+          isCurrent: initialStatus != SsmFilingStatus.completed,
+        ),
+      ],
+    );
+    _filings.insert(0, newFiling);
+    notifyListeners();
+    await _pushFilingUpdateToBackend(newFiling);
+    return newFiling;
   }
 
   Future<void> syncFromBackend() async {

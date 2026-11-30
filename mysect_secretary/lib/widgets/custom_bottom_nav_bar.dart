@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/secretary_document_service.dart';
+import '../services/secretary_filing_service.dart';
 
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -78,6 +79,8 @@ class CustomBottomNavBar extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
@@ -93,10 +96,15 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: SecretaryDocumentService.instance,
+      animation: Listenable.merge([
+        SecretaryDocumentService.instance,
+        SecretaryFilingService.instance,
+      ]),
       builder: (context, _) {
         final pendingCount =
             SecretaryDocumentService.instance.pendingCount;
+        final filingActionCount =
+            SecretaryFilingService.instance.actionRequiredCount;
 
         return Container(
           decoration: BoxDecoration(
@@ -126,14 +134,21 @@ class CustomBottomNavBar extends StatelessWidget {
                     1,
                     Icons.folder_shared_outlined,
                     Icons.folder_shared_rounded,
-                    'Review Queue',
+                    'Review',
                     badgeCount: pendingCount,
                   ),
                   _buildNavItem(
+                    6,
+                    Icons.chat_bubble_outline_rounded,
+                    Icons.chat_bubble_rounded,
+                    'Chat',
+                    badgeCount: filingActionCount,
+                  ),
+                  _buildNavItem(
                     2,
-                    Icons.folder_shared_outlined,
-                    Icons.folder_shared_rounded,
-                    'Company Vaults',
+                    Icons.business_center_outlined,
+                    Icons.business_center_rounded,
+                    'Vaults',
                   ),
                   _buildNavItem(
                     3,

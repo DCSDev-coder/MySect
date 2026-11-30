@@ -7,6 +7,7 @@ import '../../services/secretary_filing_service.dart';
 import '../../widgets/secretary_sidebar.dart';
 import '../../widgets/secretary_desktop_top_bar.dart';
 import '../shell/main_navigation_shell.dart';
+import '../submissions/secretary_filing_detail_page.dart';
 
 class DocumentReviewDetailPage extends StatefulWidget {
   final ClientDocument document;
@@ -1188,7 +1189,31 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                       ),
                     ],
                   ),
-                  Container(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SecretaryFilingDetailPage(
+                                filingId: filing.id,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.forum_outlined, size: 14),
+                        label: Text(
+                          'Reply (${filing.messages.length})',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: filing.status.bgColor,
@@ -1202,6 +1227,8 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                         color: filing.status.color,
                       ),
                     ),
+                  ),
+                    ],
                   ),
                 ],
               ),

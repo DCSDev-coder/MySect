@@ -122,6 +122,29 @@ class SecretaryComplianceService extends ChangeNotifier {
     await _pushTaskToBackend(task);
   }
 
+  Future<void> toggleTaskStatus(String taskId) async {
+    final idx = _tasks.indexWhere((t) => t.id == taskId);
+    if (idx == -1) return;
+    final current = _tasks[idx];
+    final nextStatus =
+        current.status.toLowerCase() == 'completed' ? 'Pending' : 'Completed';
+    final updated = ComplianceTask(
+      id: current.id,
+      companyId: current.companyId,
+      companyName: current.companyName,
+      title: current.title,
+      subtitle: current.subtitle,
+      dueDate: current.dueDate,
+      category: current.category,
+      status: nextStatus,
+      createdBy: current.createdBy,
+      instructions: current.instructions,
+    );
+    _tasks[idx] = updated;
+    notifyListeners();
+    await _pushTaskToBackend(updated);
+  }
+
   Future<void> deleteTask(String taskId) async {
     _tasks.removeWhere((t) => t.id == taskId);
     notifyListeners();

@@ -129,16 +129,35 @@ class _CompanyDocumentsFolderPageState
             .where((d) => d.status == DocumentReviewStatus.moreDetailsNeeded)
             .length;
 
-        // Categories from documents
-        final categories = <String>{
+        // Folder categories matching MySect client vault
+        final customFolders = _docService.getCustomFolderNames(
+          companyName: widget.companyName,
+        );
+        final categories = <String>[
           'All',
-          ...allCompanyDocs.map((d) => d.category),
-        }.toList();
+          'Attention',
+          'Unsorted',
+          'Accounting',
+          'Corporate',
+          'Personal',
+          'Other',
+          ...customFolders,
+        ];
 
-        // Filtered docs
+        // Filtered docs by folder & search
         final filteredDocs = allCompanyDocs.where((doc) {
-          final matchesCategory =
-              _selectedCategory == 'All' || doc.category == _selectedCategory;
+          bool matchesCategory = true;
+          if (_selectedCategory == 'Attention') {
+            matchesCategory = doc.status == DocumentReviewStatus.moreDetailsNeeded ||
+                doc.status == DocumentReviewStatus.rejected;
+          } else if (_selectedCategory == 'Unsorted') {
+            matchesCategory = doc.folder == 'Unsorted' ||
+                (doc.folder == null && doc.effectiveFolder == 'Other');
+          } else if (_selectedCategory != 'All') {
+            matchesCategory = doc.effectiveFolder.toLowerCase() ==
+                _selectedCategory.toLowerCase();
+          }
+
           final matchesSearch = _searchQuery.isEmpty ||
               doc.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
               doc.category.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -665,16 +684,15 @@ class _CompanyDocumentsFolderPageState
                         color: const Color(0xFF0F172A),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Secure Document Vault',
+                    TextButton.icon(
+                      onPressed: () => _showIssueDocumentDialog(ssmNo),
+                      icon: const Icon(Icons.upload_file_rounded, size: 16),
+                      label: Text(
+                        'Issue / Upload File',
                         style: GoogleFonts.poppins(
-                          fontSize: 10.5,
-                          color: const Color(0xFF64748B),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -967,26 +985,315 @@ class _CompanyDocumentsFolderPageState
                 ),
                 const SizedBox(width: 10),
 
-                // Review Status Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    statusText,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: statusColor,
+                // Review Status Badge & Document Keeping Menu
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            statusText,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: statusColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          doc.effectiveFolder,
+                          style: GoogleFonts.poppins(
+                            fontSize: 9.5,
+                            color: const Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert_rounded,
+                          size: 18, color: Color(0xFF64748B)),
+                      onSelected: (action) {
+                        if (action == 'move') {
+                          _showMoveFolderDialog(doc);
+                        } else if (action == 'rename') {
+                          _showRenameDocumentDialog(doc);
+                        } else if (action == 'delete') {
+                          _docService.deleteDocument(doc.id);
+                        }
+                      },
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(
+                          value: 'move',
+                          child: Text('Move to Folder',
+                              style: GoogleFonts.poppins(fontSize: 12.5)),
+                        ),
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text('Rename Document',
+                              style: GoogleFonts.poppins(fontSize: 12.5)),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete Document',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  color: const Color(0xFFDC2626))),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showIssueDocumentDialog(String ssmNo) {
+    final titleCtrl = TextEditingController();
+    final catCtrl = TextEditingController(text: 'Board Resolution');
+    final notesCtrl = TextEditingController();
+    String selectedFolder = 'Corporate';
+    const folders = ['Corporate', 'Accounting', 'Personal', 'Other', 'Unsorted'];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Issue / Upload Document to Vault',
+            style:
+                GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleCtrl,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Document File Name',
+                    hintText: 'e.g. Certified_Section_68_Return.pdf',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedFolder,
+                  decoration: InputDecoration(
+                    labelText: 'Target Vault Folder',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: folders
+                      .map((f) => DropdownMenuItem(
+                            value: f,
+                            child: Text(f,
+                                style: GoogleFonts.poppins(fontSize: 13)),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedFolder = v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: catCtrl,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Category',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  maxLines: 2,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Notes (Optional)',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final title = titleCtrl.text.trim();
+                if (title.isEmpty) return;
+                Navigator.pop(ctx);
+                await _docService.issueDocumentToCompanyVault(
+                  title: title,
+                  category: catCtrl.text.trim().isEmpty
+                      ? 'Statutory Document'
+                      : catCtrl.text.trim(),
+                  folder: selectedFolder,
+                  companyName: widget.companyName,
+                  companySsmNo: ssmNo,
+                  notes: notesCtrl.text.trim(),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Upload & Issue', style: GoogleFonts.poppins()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showMoveFolderDialog(ClientDocument doc) {
+    final customCtrl = TextEditingController();
+    String selected = doc.effectiveFolder;
+    const baseFolders = [
+      'Corporate',
+      'Accounting',
+      'Personal',
+      'Other',
+      'Unsorted',
+    ];
+    final options = {
+      ...baseFolders,
+      ..._docService.getCustomFolderNames(companyName: widget.companyName),
+    }.toList();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Move Document to Folder',
+            style:
+                GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: options.contains(selected) ? selected : options.first,
+                decoration: InputDecoration(
+                  labelText: 'Select Folder',
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                items: options
+                    .map((f) => DropdownMenuItem(
+                          value: f,
+                          child:
+                              Text(f, style: GoogleFonts.poppins(fontSize: 13)),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selected = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: customCtrl,
+                style: GoogleFonts.poppins(fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Or Create New Custom Folder',
+                  hintText: 'e.g. Board Minutes 2026',
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final target = customCtrl.text.trim().isNotEmpty
+                    ? customCtrl.text.trim()
+                    : selected;
+                Navigator.pop(ctx);
+                _docService.moveDocument(doc.id, target);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Move', style: GoogleFonts.poppins()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRenameDocumentDialog(ClientDocument doc) {
+    final ctrl = TextEditingController(text: doc.title);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Rename Document',
+          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          style: GoogleFonts.poppins(fontSize: 13),
+          decoration: InputDecoration(
+            labelText: 'New Document Title',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: GoogleFonts.poppins()),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _docService.renameDocument(doc.id, ctrl.text);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF062AAE),
+              foregroundColor: Colors.white,
+            ),
+            child: Text('Save', style: GoogleFonts.poppins()),
+          ),
+        ],
       ),
     );
   }

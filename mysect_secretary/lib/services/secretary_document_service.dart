@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/client_document_model.dart';
 import '../models/secretary_profile_model.dart';
 import '../models/secretary_subscription_model.dart';
+import 'secretary_filing_service.dart';
 
 class SecretaryDocumentService extends ChangeNotifier {
   static final SecretaryDocumentService _instance =
@@ -152,6 +153,118 @@ class SecretaryDocumentService extends ChangeNotifier {
   int get moreDetailsCount => _documents
       .where((d) => d.status == DocumentReviewStatus.moreDetailsNeeded)
       .length;
+
+  /// Documents that are not yet categorized or explicitly placed in 'Unsorted'
+  List<ClientDocument> get unsortedDocuments => _documents
+      .where(
+        (d) =>
+            d.folder == 'Unsorted' ||
+            (d.folder == null && d.effectiveFolder == 'Other'),
+      )
+      .toList();
+
+  int get unsortedCount => unsortedDocuments.length;
+
+  List<ClientDocument> getDocumentsForFolder(
+    String folderName, {
+    String? companyName,
+  }) {
+    final lower = folderName.toLowerCase();
+    return _documents.where((d) {
+      if (companyName != null &&
+          d.companyName.toLowerCase().trim() !=
+              companyName.toLowerCase().trim()) {
+        return false;
+      }
+      if (lower == 'attention') {
+        return d.status == DocumentReviewStatus.moreDetailsNeeded ||
+            d.status == DocumentReviewStatus.rejected;
+      }
+      if (lower == 'unsorted') {
+        return d.folder == 'Unsorted' ||
+            (d.folder == null && d.effectiveFolder == 'Other');
+      }
+      return d.effectiveFolder.toLowerCase() == lower;
+    }).toList();
+  }
+
+  int getFolderDocumentCount(String folderName, {String? companyName}) =>
+      getDocumentsForFolder(folderName, companyName: companyName).length;
+
+  List<String> getCustomFolderNames({String? companyName}) {
+    const standard = {'accounting', 'corporate', 'personal', 'other', 'unsorted'};
+    final custom = <String>{};
+    for (final d in _documents) {
+      if (companyName != null &&
+          d.companyName.toLowerCase().trim() !=
+              companyName.toLowerCase().trim()) {
+        continue;
+      }
+      final f = d.folder;
+      if (f != null && f.isNotEmpty && !standard.contains(f.toLowerCase())) {
+        custom.add(f);
+      }
+    }
+    return custom.toList()..sort();
+  }
+
+  void moveDocument(String docId, String targetFolder) {
+    final idx = _documents.indexWhere((d) => d.id == docId);
+    if (idx == -1) return;
+    final now = DateTime.now();
+    final nowStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    _documents[idx].folder = targetFolder;
+    _documents[idx].auditTrail.add(
+      DocumentAuditItem(
+        timestamp: nowStr,
+        action: 'DOCUMENT_MOVED',
+        actor: '${_profile.name} (Secretary)',
+        details: 'Moved document to $targetFolder folder.',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void moveDocuments(List<String> docIds, String targetFolder) {
+    if (docIds.isEmpty) return;
+    for (final id in docIds) {
+      final idx = _documents.indexWhere((d) => d.id == id);
+      if (idx != -1) {
+        _documents[idx].folder = targetFolder;
+      }
+    }
+    notifyListeners();
+  }
+
+  void renameDocument(String docId, String newTitle) {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    final idx = _documents.indexWhere((d) => d.id == docId);
+    if (idx == -1) return;
+    final now = DateTime.now();
+    final nowStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final oldTitle = _documents[idx].title;
+    _documents[idx].title = trimmed;
+    _documents[idx].auditTrail.add(
+      DocumentAuditItem(
+        timestamp: nowStr,
+        action: 'DOCUMENT_RENAMED',
+        actor: '${_profile.name} (Secretary)',
+        details: 'Renamed "$oldTitle" to "$trimmed".',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteDocument(String docId) {
+    final before = _documents.length;
+    _documents.removeWhere((d) => d.id == docId);
+    if (_documents.length != before) {
+      notifyListeners();
+    }
+  }
 
   List<String> get clientCompanies {
     final companies = <String>{
@@ -647,6 +760,42 @@ class SecretaryDocumentService extends ChangeNotifier {
     }
   }
 
+  Future<void> addAttachmentToSlot(String slotId, String fileName) async {
+    final idx = _folderSlots.indexWhere((s) => s.id == slotId);
+    if (idx == -1 || fileName.trim().isEmpty) return;
+    _folderSlots[idx].uploadedFiles.add(fileName.trim());
+    notifyListeners();
+
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots/',
+      'http://localhost:5173/api/folder-slots/',
+      'http://10.0.2.2:5173/api/folder-slots/',
+    ];
+    for (final base in candidateUrls) {
+      try {
+        final res = await http
+            .patch(
+              Uri.parse('$base${Uri.encodeComponent(slotId)}'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'uploadedFiles': _folderSlots[idx].uploadedFiles,
+              }),
+            )
+            .timeout(const Duration(milliseconds: 1500));
+        if (res.statusCode == 200) return;
+      } catch (_) {}
+    }
+  }
+
+  void removeAttachmentFromSlot(String slotId, int index) {
+    final idx = _folderSlots.indexWhere((s) => s.id == slotId);
+    if (idx == -1) return;
+    if (index >= 0 && index < _folderSlots[idx].uploadedFiles.length) {
+      _folderSlots[idx].uploadedFiles.removeAt(index);
+      notifyListeners();
+    }
+  }
+
   /// SECRETARY ACTION: Check and review a document (Approve, Reject, or Ask Details)
   Future<void> reviewDocument(
     String docId,
@@ -726,6 +875,29 @@ class SecretaryDocumentService extends ChangeNotifier {
     );
 
     notifyListeners();
+
+    // Sync linked SSM filing if applicable
+    if (doc.linkedFilingRef.isNotEmpty) {
+      final linkedFiling = SecretaryFilingService.instance
+          .getFilingByRefOrCompany(doc.linkedFilingRef, doc.companyName);
+      if (linkedFiling != null) {
+        if (decision == DocumentReviewStatus.moreDetailsNeeded) {
+          await SecretaryFilingService.instance.sendSecretaryReply(
+            filingId: linkedFiling.id,
+            messageText: requestedDetails ??
+                'Clarification requested on ${doc.title}. Please provide additional details.',
+            secretaryName: reviewer,
+          );
+        } else if (decision == DocumentReviewStatus.rejected) {
+          await SecretaryFilingService.instance.sendSecretaryReply(
+            filingId: linkedFiling.id,
+            messageText:
+                'Document "${doc.title}" was rejected: ${rejectionReason ?? 'Discrepancy found.'} Please upload a replacement file.',
+            secretaryName: reviewer,
+          );
+        }
+      }
+    }
 
     // Push review decision to backend API
     final candidateUrls = [
@@ -827,6 +999,73 @@ class SecretaryDocumentService extends ChangeNotifier {
           actor: '$uploadedBy ($uploadedByRole)',
           details:
               'Uploaded from MySect Client App to TM Cloud encrypted storage.',
+        ),
+      ],
+    );
+
+    _documents.insert(0, newDoc);
+    notifyListeners();
+    return newDoc;
+  }
+
+  /// Secretary issues/uploads a document directly into a client's company vault folder
+  Future<ClientDocument> issueDocumentToCompanyVault({
+    required String title,
+    required String category,
+    required String folder,
+    required String companyName,
+    required String companySsmNo,
+    String fileSize = '1.0 MB',
+    String? notes,
+    String? linkedFilingRef,
+    bool autoApprove = true,
+  }) async {
+    final newId =
+        'DOC-SEC-${DateTime.now().millisecondsSinceEpoch % 100000}';
+    final now = DateTime.now();
+    final nowStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final secName =
+        '${_profile.name} (${_profile.licenseNo.split(' /').first})';
+
+    final newDoc = ClientDocument(
+      id: newId,
+      title: title,
+      originalName: title,
+      category: category,
+      fileSize: fileSize,
+      fileType: 'application/pdf',
+      companyId: 'comp-01',
+      companyName: companyName,
+      companySsmNo: companySsmNo,
+      assignedFirmId: 'firm-01',
+      assignedFirmName: _profile.firmName,
+      assignedSecretary: secName,
+      uploadedBy: _profile.name,
+      uploadedByRole: 'Licensed Company Secretary',
+      uploadedAt: nowStr,
+      storageLocation: 'TM Cloud',
+      storageUrl: 'tmcloud://alpha-dc1/vault/$companyName/$title',
+      sha256Hash:
+          '${now.millisecondsSinceEpoch.toRadixString(16)}secvault123456',
+      status: autoApprove
+          ? DocumentReviewStatus.approved
+          : DocumentReviewStatus.pendingReview,
+      linkedFilingRef: linkedFilingRef ?? '',
+      submissionNotes:
+          notes ?? 'Issued by Licensed Company Secretary to company vault.',
+      folder: folder,
+      isSigned: autoApprove,
+      signedBy: autoApprove ? secName : null,
+      signedAt: autoApprove ? nowStr : null,
+      signatureSealId:
+          autoApprove ? 'MYSECT-ISSUED-${now.millisecondsSinceEpoch}' : null,
+      auditTrail: [
+        DocumentAuditItem(
+          timestamp: nowStr,
+          action: 'SECRETARY_ISSUED',
+          actor: secName,
+          details: 'Issued "$title" into $folder folder for $companyName.',
         ),
       ],
     );

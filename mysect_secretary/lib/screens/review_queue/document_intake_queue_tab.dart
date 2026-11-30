@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/client_document_model.dart';
+import '../../models/ssm_filing_model.dart';
 import '../../services/secretary_document_service.dart';
+import '../../services/secretary_filing_service.dart';
+import '../submissions/secretary_filing_detail_page.dart';
 import 'document_review_detail_page.dart';
 
 class DocumentIntakeQueueTab extends StatefulWidget {
@@ -17,6 +20,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
 
   String _searchQuery = '';
   bool _showScrollToTop = false;
+  int _activeSegment = 0; // 0 = Documents, 1 = SSM Filings & Tasks
 
   @override
   void initState() {
@@ -76,10 +80,12 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
 
   @override
   Widget build(BuildContext context) {
+    final filingService = SecretaryFilingService.instance;
     return AnimatedBuilder(
-      animation: _service,
+      animation: Listenable.merge([_service, filingService]),
       builder: (context, _) {
         final allDocs = _service.documents;
+        final allFilings = filingService.filings;
 
         final filteredDocs = allDocs.where((doc) {
           final query = _searchQuery.trim().toLowerCase();
@@ -147,6 +153,88 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                       ),
                     ),
 
+                    // Segmented Switcher: Documents vs SSM Filings & Tasks
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: ChoiceChip(
+                                label: Center(
+                                  child: Text(
+                                    'Documents (${allDocs.length})',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _activeSegment == 0
+                                          ? Colors.white
+                                          : const Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                                selected: _activeSegment == 0,
+                                selectedColor: const Color(0xFF062AAE),
+                                backgroundColor: const Color(0xFFF8FAFC),
+                                onSelected: (_) =>
+                                    setState(() => _activeSegment = 0),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ChoiceChip(
+                                label: Center(
+                                  child: Text(
+                                    'SSM Tasks (${allFilings.length})',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _activeSegment == 1
+                                          ? Colors.white
+                                          : const Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                                selected: _activeSegment == 1,
+                                selectedColor: const Color(0xFF062AAE),
+                                backgroundColor: const Color(0xFFF8FAFC),
+                                onSelected: (_) =>
+                                    setState(() => _activeSegment = 1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    if (_activeSegment == 1)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final filteredFilings = allFilings.where((f) {
+                                final q = _searchQuery.trim().toLowerCase();
+                                if (q.isEmpty) return true;
+                                return f.title.toLowerCase().contains(q) ||
+                                    f.companyName.toLowerCase().contains(q) ||
+                                    f.referenceNo.toLowerCase().contains(q);
+                              }).toList();
+                              if (index >= filteredFilings.length) return null;
+                              return _buildFilingTaskCard(
+                                  filteredFilings[index]);
+                            },
+                            childCount: allFilings.where((f) {
+                              final q = _searchQuery.trim().toLowerCase();
+                              if (q.isEmpty) return true;
+                              return f.title.toLowerCase().contains(q) ||
+                                  f.companyName.toLowerCase().contains(q) ||
+                                  f.referenceNo.toLowerCase().contains(q);
+                            }).length,
+                          ),
+                        ),
+                      )
+                    else ...[
                     // Received Documents Grouped by Company
                     if (companyEntries.isEmpty)
                       SliverFillRemaining(
@@ -194,6 +282,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               );
@@ -201,6 +290,86 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFilingTaskCard(SsmFiling filing) {
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                SecretaryFilingDetailPage(filingId: filing.id),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: filing.status.bgColor,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    filing.status.shortLabel,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: filing.status.color,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    filing.referenceNo,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF062AAE),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              filing.title,
+              style: GoogleFonts.poppins(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${filing.companyName} • Due ${filing.deadline}',
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                color: const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
