@@ -17,7 +17,6 @@ class SecretarySubmissionsTab extends StatefulWidget {
 
 class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
   String _searchQuery = '';
-  bool _showResolved = false;
 
   static const List<String> _filingTypes = [
     'General Submission & Inquiry',
@@ -193,8 +192,6 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
       animation: filingService,
       builder: (context, _) {
         final chats = filingService.filings.where((f) {
-          final isCompleted = f.status == SsmFilingStatus.completed;
-          if (_showResolved != isCompleted) return false;
           if (_searchQuery.isEmpty) return true;
           final q = _searchQuery.toLowerCase();
           final lastText =
@@ -225,49 +222,25 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
                 96,
               ),
               children: [
-                // Clean Search Bar + Active/Resolved toggle
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: TextField(
-                          onChanged: (v) =>
-                              setState(() => _searchQuery = v.trim()),
-                          style: GoogleFonts.poppins(fontSize: 13),
-                          decoration: InputDecoration(
-                            icon: const Icon(Icons.search_rounded,
-                                color: Color(0xFF64748B), size: 20),
-                            hintText: 'Search message or client...',
-                            hintStyle: GoogleFonts.poppins(
-                                fontSize: 12.5, color: const Color(0xFF64748B)),
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
+                // Clean Search Bar
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                    style: GoogleFonts.poppins(fontSize: 13),
+                    decoration: InputDecoration(
+                      icon: const Icon(Icons.search_rounded,
+                          color: Color(0xFF64748B), size: 20),
+                      hintText: 'Search message or client...',
+                      hintStyle: GoogleFonts.poppins(
+                          fontSize: 12.5, color: const Color(0xFF64748B)),
+                      border: InputBorder.none,
                     ),
-                    const SizedBox(width: 10),
-                    ChoiceChip(
-                      label: Text(
-                        _showResolved ? 'Resolved' : 'Active',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      selected: true,
-                      selectedColor: _showResolved
-                          ? const Color(0xFF059669)
-                          : const Color(0xFF062AAE),
-                      onSelected: (_) =>
-                          setState(() => _showResolved = !_showResolved),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -280,9 +253,7 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
                             size: 46, color: Colors.grey.shade400),
                         const SizedBox(height: 12),
                         Text(
-                          _showResolved
-                              ? 'No resolved chats'
-                              : 'No active client chats',
+                          'No client chats found',
                           style: GoogleFonts.poppins(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,

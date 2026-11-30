@@ -225,6 +225,17 @@ class SecretaryFilingService extends ChangeNotifier {
           'Tenancy_Agreement_Binjai.pdf (3.1 MB)',
           'Signed_Board_Resolution_S46.pdf (640 KB)',
         ],
+        messages: [
+          const SsmMessage(
+            id: 'msg-ssm03-1',
+            senderName: 'Lim Mei Ling (MIA)',
+            senderRole: 'Principal Secretary',
+            text:
+                'Good day! Section 46 documents verified and signed. Successfully submitted to SSM (Ref: MBRS-2026-99381). Awaiting SSM Certificate generation.',
+            time: '15 Oct 2026, 4:10 PM',
+            isFromSecretary: true,
+          ),
+        ],
         timeline: [
           const SsmTimelineStep(
             title: 'SSM File Submitted',
@@ -272,6 +283,18 @@ class SecretaryFilingService extends ChangeNotifier {
           'Members_Resolution_S78.pdf (1.2 MB)',
           'SSM_Official_Receipt_S78.pdf (520 KB)',
         ],
+        messages: [
+          const SsmMessage(
+            id: 'msg-ssm04-1',
+            senderName: 'Lim Mei Ling (MIA)',
+            senderRole: 'Licensed Corporate Secretary',
+            text:
+                'Success! SSM has registered your Section 78 Return of Share Allotment and issued the official receipt.',
+            time: '28 Sep 2026, 2:30 PM',
+            isFromSecretary: true,
+            attachments: ['SSM_Official_Receipt_S78.pdf'],
+          ),
+        ],
         timeline: [
           const SsmTimelineStep(
             title: 'SSM File Submitted',
@@ -296,6 +319,41 @@ class SecretaryFilingService extends ChangeNotifier {
             description: 'Certified Return of Share Allotment released.',
             timestamp: '28 Sep 2026, 2:30 PM',
             isCompleted: true,
+          ),
+        ],
+      ),
+      SsmFiling(
+        id: 'general-support',
+        referenceNo: 'INQ/2026/0001',
+        companyId: 'comp-01',
+        companyName: 'Data Center Specialists Sdn Bhd (M)',
+        companySsmNo: '202101039281 (1429581-X)',
+        assignedSecretary: 'Lim Mei Ling (MIA)',
+        assignedFirmName: 'SectPro Corporate Services Sdn Bhd',
+        filingType: 'General Submission & Inquiry',
+        title: 'General Support',
+        description: 'Client inquiry regarding recent document upload.',
+        submittedDate: DateTime(2026, 11, 26, 10, 5),
+        deadline: '2026-12-05',
+        status: SsmFilingStatus.waitingSecretaryReview,
+        attachedFiles: [],
+        messages: [
+          const SsmMessage(
+            id: 'gen-1',
+            senderName: 'Adam Bin Hamzah',
+            senderRole: 'Managing Director (Client)',
+            text: 'I have a question about my recent document upload.',
+            time: '10:02 AM',
+            isFromSecretary: false,
+          ),
+        ],
+        timeline: [
+          const SsmTimelineStep(
+            title: 'Client Inquiry Started',
+            description: 'Client initiated General Support chat from MySect App.',
+            timestamp: '10:02 AM',
+            isCompleted: true,
+            isCurrent: true,
           ),
         ],
       ),
@@ -720,7 +778,37 @@ class SecretaryFilingService extends ChangeNotifier {
         if (res.statusCode == 200) {
           final List<dynamic> data = jsonDecode(res.body);
           if (data.isNotEmpty) {
-            _filings = data.map((json) => SsmFiling.fromJson(json)).toList();
+            final previousById = {for (final f in _filings) f.id: f};
+            final synced = data.map((json) {
+              final incoming = SsmFiling.fromJson(
+                Map<String, dynamic>.from(json as Map),
+              );
+              final prev = previousById[incoming.id];
+              if (prev == null) return incoming;
+              return incoming.copyWith(
+                messages: incoming.messages.isNotEmpty
+                    ? incoming.messages
+                    : prev.messages,
+                hasStamping: incoming.hasStamping || prev.hasStamping,
+                stampingCategory:
+                    incoming.stampingCategory ?? prev.stampingCategory,
+                stampingFee: incoming.stampingFee > 0
+                    ? incoming.stampingFee
+                    : prev.stampingFee,
+                stampingStatus: incoming.stampingStatus ?? prev.stampingStatus,
+                stampingPaymentStatus:
+                    incoming.stampingPaymentStatus ?? prev.stampingPaymentStatus,
+                stampingCertNo: incoming.stampingCertNo ?? prev.stampingCertNo,
+              );
+            }).toList();
+
+            final syncedIds = synced.map((f) => f.id).toSet();
+            for (final prev in _filings) {
+              if (!syncedIds.contains(prev.id)) {
+                synced.add(prev);
+              }
+            }
+            _filings = synced;
             _isSyncing = false;
             notifyListeners();
             return;
