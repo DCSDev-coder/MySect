@@ -5,6 +5,7 @@ import '../tasks/document_needed_page.dart';
 import '../tasks/replies_needed_page.dart';
 import '../transactions/ssm_filing_detail_page.dart';
 import '../more/calendar_page.dart';
+import '../widgets/app_top_header.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -21,8 +22,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
+            const AppTopHeader(),
             Expanded(
               child: AnimatedBuilder(
                 animation: NotificationService.instance,
@@ -35,11 +38,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   final filteredList = allNotifications.where((n) {
                     if (_selectedFilter == 'Unread') {
                       return n.isUnread;
-                    } else if (_selectedFilter == 'Secretary Actions') {
-                      return n.type == NotificationType.secretaryAction ||
-                          n.type == NotificationType.documentReview;
-                    } else if (_selectedFilter == 'Deadlines') {
-                      return n.type == NotificationType.deadlineReminder;
                     }
                     return true;
                   }).toList();
@@ -49,9 +47,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       // Header Row
                       Padding(
                         padding: const EdgeInsets.only(
-                          left: 16.0,
-                          right: 16.0,
-                          top: 14.0,
+                          left: AppTopHeader.horizontalPadding,
+                          right: AppTopHeader.horizontalPadding,
                           bottom: 8.0,
                         ),
                         child: Row(
@@ -63,8 +60,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                 size: 18,
                               ),
                               onPressed: () => Navigator.pop(context),
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -72,11 +69,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                 children: [
                                   Text(
                                     'Notifications',
-                                    style: GoogleFonts.poppins(
-                                      color: Colors.black87,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    style: AppTopHeader.pageTitleStyle(),
                                   ),
                                   if (unreadCount > 0) ...[
                                     const SizedBox(width: 8),
@@ -108,22 +101,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   NotificationService.instance.markAllAsRead();
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
+                                      dismissDirection: DismissDirection.down,
                                       content: Text(
                                         'All notifications marked as read.',
                                         style: GoogleFonts.poppins(fontSize: 12),
                                       ),
                                       backgroundColor: const Color(0xFF062AAE),
-                                      duration: const Duration(seconds: 2),
+                                      duration: const Duration(seconds: 3),
                                     ),
                                   );
                                 },
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
+                                    horizontal: 12,
+                                    vertical: 10,
                                   ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
                                 ),
                                 child: Text(
                                   'Mark all read',
@@ -139,8 +134,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       ),
 
                       // Filter Chips
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
+                      Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16.0,
                           vertical: 6.0,
@@ -150,10 +144,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             _buildFilterChip('All', allNotifications.length),
                             const SizedBox(width: 8),
                             _buildFilterChip('Unread', unreadCount),
-                            const SizedBox(width: 8),
-                            _buildFilterChip('Secretary Actions', null),
-                            const SizedBox(width: 8),
-                            _buildFilterChip('Deadlines', null),
                           ],
                         ),
                       ),

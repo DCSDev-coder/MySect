@@ -91,30 +91,27 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
         child: Column(
           children: [
             const AppTopHeader(),
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     'Create Invoice',
-                    style: GoogleFonts.poppins(
-                      color: Colors.black,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTopHeader.pageTitleStyle(),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTopHeader.titleBottomSpacing),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
@@ -357,11 +354,13 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
+                                  dismissDirection: DismissDirection.down,
+                                  duration: const Duration(seconds: 3),
                                   content: Text(
                                     'Saved as draft',
                                     style: GoogleFonts.poppins(),
                                   ),
-                                  backgroundColor: Colors.grey.shade800,
+                                  backgroundColor: const Color(0xFF062AAE),
                                 ),
                               );
                               Navigator.pop(context);
@@ -388,6 +387,8 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
+                                  dismissDirection: DismissDirection.down,
+                                  duration: const Duration(seconds: 3),
                                   content: Text(
                                     'Invoice issued!',
                                     style: GoogleFonts.poppins(),

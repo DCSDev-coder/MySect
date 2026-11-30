@@ -18,6 +18,7 @@ class SsmFilingDetailPage extends StatefulWidget {
 
 class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
   final ScrollController _scrollController = ScrollController();
+  final List<String> _newlyAttachedFiles = [];
 
   @override
   void dispose() {
@@ -42,23 +43,23 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                 children: [
                   const AppTopHeader(),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                    padding: const EdgeInsets.only(
+                      left: AppTopHeader.horizontalPadding,
+                      right: AppTopHeader.horizontalPadding,
+                      bottom: 8.0,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
                           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87, size: 20),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           'Submission Not Found',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                       ],
                     ),
@@ -85,18 +86,17 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                 const AppTopHeader(),
                 Padding(
                   padding: const EdgeInsets.only(
-                    left: 16.0,
-                    right: 16.0,
-                    top: 8.0,
-                    bottom: 6.0,
+                    left: AppTopHeader.horizontalPadding,
+                    right: AppTopHeader.horizontalPadding,
+                    bottom: 12.0,
                   ),
                   child: Row(
                     children: [
                       IconButton(
                         icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87, size: 20),
                         onPressed: () => Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -105,11 +105,9 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                           children: [
                             Text(
                               filing.referenceNo,
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF062AAE),
-                              ),
+                              style: AppTopHeader.pageTitleStyle(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               filing.companyName,
@@ -308,6 +306,8 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
+                      dismissDirection: DismissDirection.down,
+                      duration: const Duration(seconds: 3),
                       content: Row(
                         children: [
                           const Icon(Icons.download_done_rounded, color: Colors.white, size: 16),
@@ -320,7 +320,7 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                           ),
                         ],
                       ),
-                      backgroundColor: const Color(0xFF7C3AED),
+                      backgroundColor: const Color(0xFF062AAE),
                     ),
                   );
                 },
@@ -536,6 +536,8 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                         setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            dismissDirection: DismissDirection.down,
+                            duration: const Duration(seconds: 3),
                             content: Row(
                               children: [
                                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
@@ -548,7 +550,7 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                                 ),
                               ],
                             ),
-                            backgroundColor: const Color(0xFF059669),
+                            backgroundColor: const Color(0xFF062AAE),
                           ),
                         );
                       },
@@ -730,6 +732,8 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                         SsmFilingService.instance.approveAndSignOffAsDirector(filing.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            dismissDirection: DismissDirection.down,
+                            duration: const Duration(seconds: 3),
                             content: Row(
                               children: [
                                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 16),
@@ -737,7 +741,7 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                                 Text('Resolution digitally signed & authorized for SSM!', style: GoogleFonts.poppins(fontSize: 12)),
                               ],
                             ),
-                            backgroundColor: const Color(0xFF059669),
+                            backgroundColor: const Color(0xFF062AAE),
                           ),
                         );
                       },
@@ -896,8 +900,15 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
       notes: 'Attached via $sourceLabel to ${filing.referenceNo}.',
     );
     if (!mounted) return;
+    setState(() {
+      if (!_newlyAttachedFiles.contains(entry)) {
+        _newlyAttachedFiles.add(entry);
+      }
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        dismissDirection: DismissDirection.down,
+        duration: const Duration(seconds: 3),
         content: Text(
           '$fileName attached to ${filing.referenceNo}',
           style: GoogleFonts.poppins(color: Colors.white),
@@ -986,10 +997,11 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'To discuss these files with your secretary, please open Chat.',
+                  _requiredDocsSummary(filing),
                   style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: Colors.grey.shade500,
+                    fontSize: 10.5,
+                    color: Colors.grey.shade600,
+                    height: 1.35,
                   ),
                 ),
               ],
@@ -998,6 +1010,36 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
         ],
       ),
     );
+  }
+
+  String _requiredDocsSummary(SsmFiling filing) {
+    final secMessages = filing.messages.where((m) => m.isFromSecretary);
+    if (filing.status == SsmFilingStatus.secretaryReplied &&
+        secMessages.isNotEmpty) {
+      return 'Secretary requested: ${secMessages.last.text}';
+    }
+    final type = filing.filingType.toLowerCase();
+    if (type.contains('68') || type.contains('annual return')) {
+      return 'Documents needed: Management/Audited Accounts & Director Declaration.';
+    }
+    if (type.contains('58') || type.contains('director')) {
+      return 'Documents needed: Form 48A Consent, Director NRIC & Board Resolution.';
+    }
+    if (type.contains('46') || type.contains('address')) {
+      return 'Documents needed: Tenancy Agreement / Title Deed & Board Resolution.';
+    }
+    if (type.contains('78') || type.contains('allotment')) {
+      return 'Documents needed: Bank-in Slip & Members Resolution (S78).';
+    }
+    if (type.contains('32') || type.contains('constitution')) {
+      return 'Documents needed: Special Resolution & Altered Constitution.';
+    }
+    if (type.contains('stamp') || type.contains('lhdn')) {
+      return 'Documents needed: Unstamped Agreement & Consideration Details.';
+    }
+    return filing.description.isNotEmpty
+        ? 'Documents needed: ${filing.description}'
+        : 'Documents needed: Supporting documents for secretary review.';
   }
 
   Widget _buildProgressStepper(SsmFiling filing) {
@@ -1142,6 +1184,8 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
   }
 
   Widget _buildAttachedFilesSection(SsmFiling filing) {
+    final canAddFiles = filing.status == SsmFilingStatus.secretaryReplied;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1164,22 +1208,23 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
                   color: Colors.black87,
                 ),
               ),
-              InkWell(
-                onTap: () => _attachFile(filing),
-                child: Row(
-                  children: [
-                    const Icon(Icons.add, size: 14, color: Color(0xFF062AAE)),
-                    Text(
-                      'Add',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF062AAE),
+              if (canAddFiles)
+                InkWell(
+                  onTap: () => _attachFile(filing),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.add, size: 14, color: Color(0xFF062AAE)),
+                      Text(
+                        'Add',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF062AAE),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1212,7 +1257,84 @@ class _SsmFilingDetailPageState extends State<SsmFilingDetailPage> {
               ),
             );
           }),
+          if (canAddFiles) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _submitUploadedFiles(filing),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF062AAE),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.upload_file_rounded, size: 16),
+                label: Text(
+                  _newlyAttachedFiles.length > 1
+                      ? 'Submit Uploaded Files'
+                      : 'Submit Uploaded File',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  void _submitUploadedFiles(SsmFiling filing) {
+    final hasUploadedPreviously =
+        filing.timeline.any((t) => t.title.startsWith('Client Uploaded Document'));
+
+    if (_newlyAttachedFiles.isEmpty && !hasUploadedPreviously) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          dismissDirection: DismissDirection.down,
+          duration: const Duration(seconds: 3),
+          content: Text(
+            'Please upload the requested file first.',
+            style: GoogleFonts.poppins(color: Colors.white),
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final messageText = _newlyAttachedFiles.isNotEmpty
+        ? 'Uploaded requested file(s): ${_newlyAttachedFiles.join(', ')}'
+        : 'Uploaded requested file(s) for secretary review.';
+
+    SsmFilingService.instance.sendClientReply(
+      filing.id,
+      messageText,
+      attachments: List<String>.from(_newlyAttachedFiles),
+    );
+
+    setState(() {
+      _newlyAttachedFiles.clear();
+    });
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        dismissDirection: DismissDirection.down,
+        duration: const Duration(seconds: 3),
+        content: Text(
+          'Uploaded file submitted to ${filing.assignedSecretary}',
+          style: GoogleFonts.poppins(color: Colors.white),
+        ),
+        backgroundColor: const Color(0xFF059669),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -1242,7 +1364,7 @@ class _ExpandableHoverTextState extends State<_ExpandableHoverText> {
   Widget build(BuildContext context) {
     return Tooltip(
       message: widget.text,
-      waitDuration: const Duration(milliseconds: 250),
+      waitDuration: const Duration(milliseconds: 500),
       child: InkWell(
         onTap: () => setState(() => _isExpanded = !_isExpanded),
         borderRadius: BorderRadius.circular(4),

@@ -51,7 +51,7 @@ class _SignupPageState extends State<SignupPage> {
             controller: _nameController,
             style: GoogleFonts.poppins(fontSize: 13, color: Colors.black87),
             decoration: InputDecoration(
-              hintText: 'Elly Melissa',
+              hintText: 'Full Name',
               hintStyle: GoogleFonts.poppins(
                 color: Colors.grey.shade400,
                 fontSize: 13,
@@ -246,11 +246,13 @@ class _SignupPageState extends State<SignupPage> {
               if (name.isEmpty || email.isEmpty || password.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please fill in all fields',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -261,11 +263,13 @@ class _SignupPageState extends State<SignupPage> {
               ).hasMatch(email)) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please enter a valid email address',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -274,11 +278,13 @@ class _SignupPageState extends State<SignupPage> {
               if (password.length < 8) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Password must be at least 8 characters',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -287,11 +293,13 @@ class _SignupPageState extends State<SignupPage> {
               if (!RegExp(r'[A-Z]').hasMatch(password)) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Password must contain at least 1 capital letter',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -302,11 +310,13 @@ class _SignupPageState extends State<SignupPage> {
               ).hasMatch(password)) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Password must contain at least 1 special character',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;

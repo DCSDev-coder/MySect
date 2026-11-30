@@ -6,6 +6,7 @@ import '../models/company_model.dart';
 import 'calendar_page.dart';
 import 'company_shares_page.dart';
 import 'company_documents_page.dart';
+import '../widgets/app_top_header.dart';
 
 class CompanyPage extends StatefulWidget {
   const CompanyPage({super.key});
@@ -14,17 +15,25 @@ class CompanyPage extends StatefulWidget {
   State<CompanyPage> createState() => _CompanyPageState();
 }
 
-class _CompanyPageState extends State<CompanyPage> {
+class _CompanyPageState extends State<CompanyPage>
+    with SingleTickerProviderStateMixin {
   final CompanyService _companyService = CompanyService.instance;
+  late final AnimationController _syncController;
+  bool _isSyncing = false;
 
   @override
   void initState() {
     super.initState();
+    _syncController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    );
     _companyService.addListener(_onServiceUpdate);
   }
 
   @override
   void dispose() {
+    _syncController.dispose();
     _companyService.removeListener(_onServiceUpdate);
     super.dispose();
   }
@@ -38,12 +47,13 @@ class _CompanyPageState extends State<CompanyPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          dismissDirection: DismissDirection.down,
           content: Text(
             '$label copied to clipboard!',
             style: GoogleFonts.poppins(),
           ),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
+          backgroundColor: const Color(0xFF062AAE),
+          duration: const Duration(seconds: 3),
         ),
       );
     });
@@ -63,13 +73,16 @@ class _CompanyPageState extends State<CompanyPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            const SizedBox(height: 12),
+            const AppTopHeader(),
 
             // Header with back button & Sync button
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -82,31 +95,25 @@ class _CompanyPageState extends State<CompanyPage> {
                   Expanded(
                     child: Text(
                       'Company',
-                      style: GoogleFonts.poppins(
-                        color: Colors.black,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTopHeader.pageTitleStyle(),
                     ),
                   ),
                   InkWell(
-                    onTap: () async {
-                      await _companyService.syncFromAdmin();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              _companyService.isConnectedToAdmin
-                                  ? 'Synchronized with MySect Admin Console!'
-                                  : 'Synced with platform company records.',
-                              style: GoogleFonts.poppins(),
-                            ),
-                            backgroundColor: const Color(0xFF062AAE),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      }
-                    },
+                    onTap: _isSyncing
+                        ? null
+                        : () async {
+                            setState(() => _isSyncing = true);
+                            _syncController.repeat();
+                            try {
+                              await _companyService.syncFromAdmin();
+                            } finally {
+                              if (mounted) {
+                                _syncController.stop();
+                                _syncController.reset();
+                                setState(() => _isSyncing = false);
+                              }
+                            }
+                          },
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -124,12 +131,15 @@ class _CompanyPageState extends State<CompanyPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.sync,
-                            size: 14,
-                            color: _companyService.isConnectedToAdmin
-                                ? const Color(0xFF065F46)
-                                : const Color(0xFF062AAE),
+                          RotationTransition(
+                            turns: _syncController,
+                            child: Icon(
+                              Icons.sync,
+                              size: 14,
+                              color: _companyService.isConnectedToAdmin
+                                  ? const Color(0xFF065F46)
+                                  : const Color(0xFF062AAE),
+                            ),
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -369,6 +379,8 @@ class _CompanyPageState extends State<CompanyPage> {
                                     onTap: () {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
+                                          dismissDirection: DismissDirection.down,
+                                          duration: const Duration(seconds: 3),
                                           content: Text(
                                             'Downloading Constitution for ${company.name}...',
                                             style: GoogleFonts.poppins(),
@@ -641,8 +653,10 @@ class _CompanyPageState extends State<CompanyPage> {
                     CompanyService.instance.renewSubscription(comp.id, additionalMonths: 1);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
+                        dismissDirection: DismissDirection.down,
+                        duration: const Duration(seconds: 3),
                         content: Text('Secretarial plan renewed for ${comp.name}!'),
-                        backgroundColor: const Color(0xFF059669),
+                        backgroundColor: const Color(0xFF062AAE),
                       ),
                     );
                   },

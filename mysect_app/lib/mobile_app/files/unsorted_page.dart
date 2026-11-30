@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../home/home_page.dart';
-import '../widgets/custom_bottom_nav_bar.dart';
-import '../widgets/app_top_header.dart';
 import '../services/secretary_document_service.dart';
 import '../models/client_document_model.dart';
+import 'add_file_menu.dart';
+import 'client_document_actions.dart';
 import 'document_viewer_page.dart';
 
 class UnsortedPage extends StatefulWidget {
@@ -17,14 +17,6 @@ class UnsortedPage extends StatefulWidget {
 class _UnsortedPageState extends State<UnsortedPage> {
   bool _isSelectionMode = false;
   final Set<String> _selectedDocIds = {};
-
-  void _onItemTapped(int index) {
-    if (index == 2) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (context) => HomePage(initialIndex: index)),
-      (route) => false,
-    );
-  }
 
   void _toggleSelection(String docId) {
     setState(() {
@@ -124,13 +116,13 @@ class _UnsortedPageState extends State<UnsortedPage> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            duration: const Duration(seconds: 3),
+            dismissDirection: DismissDirection.down,
             content: Text(
               'Successfully moved $count ${count == 1 ? 'file' : 'files'} to $title',
               style: GoogleFonts.poppins(),
             ),
             backgroundColor: const Color(0xFF062AAE),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
         setState(() {
@@ -195,11 +187,11 @@ class _UnsortedPageState extends State<UnsortedPage> {
 
         return Scaffold(
           backgroundColor: Colors.white,
-          body: SafeArea(
-            top: false,
+          body: buildBodyWithPinnedFab(
+            body: SafeArea(
+            top: true,
             child: Column(
               children: [
-                const AppTopHeader(),
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -215,8 +207,8 @@ class _UnsortedPageState extends State<UnsortedPage> {
                               size: 20,
                             ),
                             onPressed: () => Navigator.pop(context),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -302,6 +294,20 @@ class _UnsortedPageState extends State<UnsortedPage> {
               ],
             ),
           ),
+            fab: _isSelectionMode
+              ? null
+              : FloatingActionButton(
+                  heroTag: null,
+                  onPressed: () => showAddMenu(
+                    context,
+                    showFileOptions: true,
+                    showFolderOption: false,
+                  ),
+                  backgroundColor: const Color(0xFF062AAE),
+                  shape: const CircleBorder(),
+                  child: const Icon(Icons.add, color: Colors.white, size: 32),
+                ),
+          ),
           bottomNavigationBar: _selectedDocIds.isNotEmpty
               ? Container(
                   padding: const EdgeInsets.all(16),
@@ -336,10 +342,7 @@ class _UnsortedPageState extends State<UnsortedPage> {
                     ),
                   ),
                 )
-              : CustomBottomNavBar(
-                  currentIndex: 2,
-                  onTap: _onItemTapped,
-                ),
+              : null,
         );
       },
     );
@@ -348,7 +351,10 @@ class _UnsortedPageState extends State<UnsortedPage> {
   Widget _buildDocumentCard(ClientDocument doc) {
     final isSelected = _selectedDocIds.contains(doc.id);
 
-    return GestureDetector(
+    return wrapSwipeToDeleteDocument(
+      context: context,
+      doc: doc,
+      child: GestureDetector(
       onTap: () {
         if (_isSelectionMode) {
           _toggleSelection(doc.id);
@@ -441,6 +447,8 @@ class _UnsortedPageState extends State<UnsortedPage> {
                           children: [
                             Text(
                               doc.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
@@ -450,6 +458,8 @@ class _UnsortedPageState extends State<UnsortedPage> {
                             const SizedBox(height: 4),
                             Text(
                               '${doc.fileSize} • ${doc.category}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: Colors.grey[600],
@@ -458,6 +468,17 @@ class _UnsortedPageState extends State<UnsortedPage> {
                           ],
                         ),
                       ),
+                      if (!_isSelectionMode &&
+                          SecretaryDocumentService.instance.canClientModify(doc))
+                        IconButton(
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: Colors.grey.shade600,
+                          ),
+                          tooltip: '',
+                          onPressed: () => promptAndRenameDocument(context, doc),
+                        ),
                     ],
                   ),
                 ],
@@ -465,6 +486,7 @@ class _UnsortedPageState extends State<UnsortedPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

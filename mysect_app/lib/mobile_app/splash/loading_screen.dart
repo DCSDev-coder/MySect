@@ -22,7 +22,7 @@ class _MySectStrokeLoadingScreenState extends State<MySectStrokeLoadingScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 3),
     );
 
     _controller.addStatusListener((status) {

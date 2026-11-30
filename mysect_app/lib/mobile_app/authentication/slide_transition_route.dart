@@ -19,15 +19,10 @@ class SlideTransitionRoute extends PageRouteBuilder {
             reverseCurve: Curves.easeInCubic,
           );
 
-          final incomingSlide = Tween<Offset>(
-            begin: const Offset(0.15, 0.0),
-            end: Offset.zero,
+          final incomingScale = Tween<double>(
+            begin: 0.97,
+            end: 1.0,
           ).animate(primaryCurve);
-
-          final outgoingSlide = Tween<Offset>(
-            begin: Offset.zero,
-            end: const Offset(-0.15, 0.0),
-          ).animate(secondaryCurve);
 
           final outgoingFade = Tween<double>(
             begin: 1.0,
@@ -41,20 +36,17 @@ class SlideTransitionRoute extends PageRouteBuilder {
                   secondaryAnimation.status != AnimationStatus.dismissed) {
                 return child;
               }
-              return SlideTransition(
-                position: outgoingSlide,
-                child: FadeTransition(
-                  opacity: outgoingFade,
-                  child: SlideTransition(
-                    position: incomingSlide,
-                    child: FadeTransition(opacity: primaryCurve, child: child),
-                  ),
+              return FadeTransition(
+                opacity: outgoingFade,
+                child: ScaleTransition(
+                  scale: incomingScale,
+                  child: FadeTransition(opacity: primaryCurve, child: child),
                 ),
               );
             },
           );
         },
-        transitionDuration: const Duration(milliseconds: 320),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
+        transitionDuration: const Duration(milliseconds: 260),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
       );
 }

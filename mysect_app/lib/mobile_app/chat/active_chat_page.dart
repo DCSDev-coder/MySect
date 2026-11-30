@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:file_picker/file_picker.dart';
 import 'resolved_chats_page.dart';
 import '../services/secretary_document_service.dart';
-import '../widgets/app_top_header.dart';
 
 class ChatMessage {
   final String? text;
@@ -279,20 +278,18 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        top: false,
+        top: true,
         child: Column(
           children: [
-            const AppTopHeader(),
-
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -419,24 +416,26 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                 ],
               ),
             ),
-            if (widget.isAssistant)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Text(
-                  "You're chatting with MySect AI Assistant. Responses are automated.",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: Colors.grey.shade500,
-                  ),
-                ),
-              ),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
-                itemCount: _messages.length,
+                itemCount: _messages.length + (widget.isAssistant ? 1 : 0),
                 itemBuilder: (context, index) {
-                  return _buildMessageBubble(_messages[index]);
+                  if (widget.isAssistant && index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Text(
+                        "You're chatting with MySect AI Assistant. Responses are automated.",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                    );
+                  }
+                  final msgIndex = widget.isAssistant ? index - 1 : index;
+                  return _buildMessageBubble(_messages[msgIndex]);
                 },
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/app_top_header.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -99,15 +100,18 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F9),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Container(
               color: Colors.white,
               child: Column(
                 children: [
-                  const SizedBox(height: 16),
+                  const AppTopHeader(),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTopHeader.horizontalPadding,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
@@ -117,17 +121,13 @@ class _ProfilePageState extends State<ProfilePage> {
                             size: 20,
                           ),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'Profile',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                         const Spacer(),
                         if (!_isEditing)
@@ -163,10 +163,12 @@ class _ProfilePageState extends State<ProfilePage> {
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
+                                  dismissDirection: DismissDirection.down,
+                                  duration: const Duration(seconds: 3),
                                   content: Text(
                                     'Profile updated successfully!',
                                   ),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: const Color(0xFF062AAE),
                                 ),
                               );
                             },

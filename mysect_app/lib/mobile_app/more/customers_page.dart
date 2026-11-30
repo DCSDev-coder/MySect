@@ -276,6 +276,8 @@ class _CustomersPageState extends State<CustomersPage> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text(
                                 'Customer added',
                                 style: GoogleFonts.poppins(),
@@ -412,6 +414,8 @@ class _CustomersPageState extends State<CustomersPage> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text(
                                 'Customer added',
                                 style: GoogleFonts.poppins(),
@@ -458,11 +462,12 @@ class _CustomersPageState extends State<CustomersPage> {
 
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTopHeader.horizontalPadding,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
                     Row(
                       children: [
                         IconButton(
@@ -471,17 +476,13 @@ class _CustomersPageState extends State<CustomersPage> {
                             color: Colors.black,
                           ),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 16),
                         Text(
                           'Customers',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                       ],
                     ),

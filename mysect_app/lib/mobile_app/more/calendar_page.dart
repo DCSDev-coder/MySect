@@ -7,6 +7,7 @@ import '../services/company_service.dart';
 import '../chat/active_chat_page.dart';
 import '../transactions/ssm_filing_detail_page.dart';
 import '../transactions/submit_ssm_filing_page.dart';
+import '../widgets/app_top_header.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -49,18 +50,21 @@ class _CalendarPageState extends State<CalendarPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            const SizedBox(height: 12),
+            const AppTopHeader(),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -69,11 +73,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       children: [
                         Text(
                           'Calendar',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                         AnimatedBuilder(
                           animation: CompanyService.instance,
@@ -121,8 +121,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                 : _selectedTab == 'Past'
                                 ? Alignment.center
                                 : Alignment.centerRight,
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeInOut,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
                             child: FractionallySizedBox(
                               widthFactor: 1 / 3,
                               heightFactor: 1.0,
@@ -422,6 +422,8 @@ class _CalendarPageState extends State<CalendarPage> {
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
+                  dismissDirection: DismissDirection.down,
+                  duration: const Duration(seconds: 3),
                   content: Text(
                     'Q2 SST-02 Return is archived in Files > Accounting.',
                     style: GoogleFonts.poppins(fontSize: 12),
@@ -449,6 +451,8 @@ class _CalendarPageState extends State<CalendarPage> {
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
+                  dismissDirection: DismissDirection.down,
+                  duration: const Duration(seconds: 3),
                   content: Text(
                     'Incorporation certificate is accessible under Files > Corporate.',
                     style: GoogleFonts.poppins(fontSize: 12),

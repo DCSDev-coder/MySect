@@ -67,9 +67,10 @@ class _AddInvoiceItemPageState extends State<AddInvoiceItemPage> {
         child: Column(
           children: [
             const AppTopHeader(),
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -78,17 +79,13 @@ class _AddInvoiceItemPageState extends State<AddInvoiceItemPage> {
                       color: Colors.black,
                     ),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     'Add Item',
-                    style: GoogleFonts.poppins(
-                      color: Colors.black,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTopHeader.pageTitleStyle(),
                   ),
                 ],
               ),
@@ -157,7 +154,14 @@ class _AddInvoiceItemPageState extends State<AddInvoiceItemPage> {
                 child: ElevatedButton(
                   onPressed: () {
                     if (_nameController.text.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name is required')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          backgroundColor: Color(0xFF062AAE),
+                          duration: Duration(seconds: 3),
+                          dismissDirection: DismissDirection.down,
+                          content: Text('Name is required'),
+                        ),
+                      );
                       return;
                     }
                     Navigator.pop(context, {

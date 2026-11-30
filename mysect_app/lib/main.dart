@@ -18,6 +18,10 @@ class MySectApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF062AAE)),
         textTheme: GoogleFonts.poppinsTextTheme(),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.fixed,
+          backgroundColor: Color(0xFF062AAE),
+        ),
         useMaterial3: true,
       ),
       home: const LoadingPage(

@@ -28,17 +28,17 @@ class CompanyDocumentsPage extends StatelessWidget {
         child: Column(
           children: [
             const AppTopHeader(),
-
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -47,11 +47,7 @@ class CompanyDocumentsPage extends StatelessWidget {
                       children: [
                         Text(
                           'Documents',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                         if (company != null)
                           Text(

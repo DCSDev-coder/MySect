@@ -4,6 +4,58 @@ import { initialCompanies, initialFirms, initialClientDocuments } from './src/da
 let companies = [...initialCompanies];
 let firms = [...initialFirms];
 let documents = initialClientDocuments.filter(d => d.id !== 'DOC-2026-006');
+let folderSlots = [
+  {
+    id: 'slot-acc-01',
+    folder: 'Accounting',
+    companyName: 'Data Center Specialists Sdn Bhd (M)',
+    title: 'Management Accounts Q3',
+    subtitle: 'Financial Statements • PDF',
+    requiredActions: 3,
+    uploadedFiles: ['Q3_Balance_Sheet.pdf', 'Q3_PL_Statement.pdf', 'Q3_Cashflow.pdf'],
+    createdBy: 'Lim Mei Ling (MIA CA 48192)',
+  },
+  {
+    id: 'slot-acc-02',
+    folder: 'Accounting',
+    companyName: 'Data Center Specialists Sdn Bhd (M)',
+    title: 'Bank Statements - Oct',
+    subtitle: 'Maybank Corporate • PDF',
+    requiredActions: 3,
+    uploadedFiles: ['Oct_Maybank_1.pdf', 'Oct_Maybank_2.pdf'],
+    createdBy: 'Lim Mei Ling (MIA CA 48192)',
+  },
+  {
+    id: 'slot-corp-01',
+    folder: 'Corporate',
+    companyName: 'Data Center Specialists Sdn Bhd (M)',
+    title: 'SSM Statutory Forms',
+    subtitle: 'Section 58 & 78 • PDF',
+    requiredActions: 3,
+    uploadedFiles: ['Sec58_Form.pdf', 'Sec78_Form.pdf', 'Resolution.pdf'],
+    createdBy: 'Lim Mei Ling (MIA CA 48192)',
+  },
+  {
+    id: 'slot-pers-01',
+    folder: 'Personal',
+    companyName: 'Data Center Specialists Sdn Bhd (M)',
+    title: 'Director Personal Information',
+    subtitle: 'NRIC, Passport & Proof of Address • PDF',
+    requiredActions: 3,
+    uploadedFiles: ['Passport_1.pdf', 'NRIC_Copy.pdf'],
+    createdBy: 'Lim Mei Ling (MIA CA 48192)',
+  },
+  {
+    id: 'slot-oth-01',
+    folder: 'Other',
+    companyName: 'Data Center Specialists Sdn Bhd (M)',
+    title: 'Office Tenancy Agreement',
+    subtitle: 'Signed Commercial Lease • PDF',
+    requiredActions: 2,
+    uploadedFiles: [],
+    createdBy: 'Lim Mei Ling (MIA CA 48192)',
+  },
+];
 let complianceTasks = [
   {
     id: 'task-sec-01',
@@ -529,6 +581,91 @@ export function apiServerPlugin() {
             });
             return;
           }
+        }
+
+        // Folder Document Slots API (Secretary sets required folder items, Client uploads attachments under them)
+        if (pathname === '/api/folder-slots') {
+          if (req.method === 'GET') {
+            const folderFilter = url.searchParams.get('folder');
+            const companyFilter = url.searchParams.get('companyName');
+            let results = [...folderSlots];
+            if (folderFilter) {
+              results = results.filter(s => s.folder.toLowerCase() === folderFilter.toLowerCase());
+            }
+            if (companyFilter) {
+              results = results.filter(s => s.companyName.toLowerCase().trim() === companyFilter.toLowerCase().trim());
+            }
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify(results));
+            return;
+          }
+
+          if (req.method === 'POST') {
+            let body = '';
+            req.on('data', chunk => { body += chunk; });
+            req.on('end', () => {
+              try {
+                const payload = JSON.parse(body || '{}');
+                const newSlot = {
+                  id: payload.id || `slot-${Date.now()}`,
+                  folder: payload.folder || 'Personal',
+                  companyName: payload.companyName || 'Data Center Specialists Sdn Bhd (M)',
+                  title: payload.title || 'Requested Document',
+                  subtitle: payload.subtitle || 'Supporting Document • PDF',
+                  requiredActions: Number(payload.requiredActions) || 1,
+                  uploadedFiles: Array.isArray(payload.uploadedFiles) ? payload.uploadedFiles : [],
+                  createdBy: payload.createdBy || 'Lim Mei Ling (MIA CA 48192)',
+                };
+                folderSlots.unshift(newSlot);
+                res.statusCode = 201;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify(newSlot));
+              } catch (err) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: err.message }));
+              }
+            });
+            return;
+          }
+        }
+
+        if (pathname.startsWith('/api/folder-slots/') && pathname.endsWith('/attachments') && req.method === 'POST') {
+          const slotId = decodeURIComponent(
+            pathname.replace('/api/folder-slots/', '').replace('/attachments', '')
+          );
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', () => {
+            try {
+              const payload = JSON.parse(body || '{}');
+              const slot = folderSlots.find(s => s.id === slotId);
+              if (!slot) {
+                res.statusCode = 404;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Folder slot not found' }));
+                return;
+              }
+              if (payload.fileName && !slot.uploadedFiles.includes(payload.fileName)) {
+                slot.uploadedFiles.push(payload.fileName);
+              }
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify(slot));
+            } catch (err) {
+              res.statusCode = 400;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ error: err.message }));
+            }
+          });
+          return;
+        }
+
+        if (pathname.startsWith('/api/folder-slots/') && req.method === 'DELETE') {
+          const slotId = decodeURIComponent(pathname.replace('/api/folder-slots/', ''));
+          folderSlots = folderSlots.filter(s => s.id !== slotId);
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true }));
+          return;
         }
 
         next();

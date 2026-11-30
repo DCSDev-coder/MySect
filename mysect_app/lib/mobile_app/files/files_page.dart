@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import '../widgets/app_top_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'add_file_menu.dart';
@@ -6,10 +7,10 @@ import 'accounting_page.dart';
 import 'attention_page.dart';
 import 'unsorted_page.dart';
 import 'corporate_page.dart';
+import 'custom_folder_page.dart';
 import 'personal_page.dart';
 import 'other_page.dart';
 import '../services/secretary_document_service.dart';
-import '../services/ssm_filing_service.dart';
 import '../services/company_service.dart';
 
 class FilesPage extends StatefulWidget {
@@ -27,17 +28,14 @@ class _FilesPageState extends State<FilesPage> {
     return AnimatedBuilder(
       animation: Listenable.merge([
         SecretaryDocumentService.instance,
-        SsmFilingService.instance,
         CompanyService.instance,
       ]),
       builder: (context, _) {
         final secService = SecretaryDocumentService.instance;
-        final ssmService = SsmFilingService.instance;
 
         // Dynamic counts from services
-        final attentionCount = secService.moreDetailsCount +
-            secService.rejectedCount +
-            ssmService.secretaryRepliesNeededCount;
+        final attentionCount =
+            secService.moreDetailsCount + secService.rejectedCount;
 
         final unsortedCount = secService.unsortedCount;
 
@@ -48,7 +46,8 @@ class _FilesPageState extends State<FilesPage> {
 
         return Scaffold(
           backgroundColor: Colors.white,
-          body: SafeArea(
+          body: buildBodyWithPinnedFab(
+            body: SafeArea(
             top: false,
             child: Column(
               children: [
@@ -59,16 +58,11 @@ class _FilesPageState extends State<FilesPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 16),
                         Text(
                           'Files',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppTopHeader.titleBottomSpacing),
 
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -277,6 +271,28 @@ class _FilesPageState extends State<FilesPage> {
                               );
                             },
                           ),
+                        ...secService.getCustomFolderNames().where(
+                              (name) =>
+                                  name.toLowerCase().contains(_searchQuery),
+                            ).map((folderName) {
+                          final count =
+                              secService.getFolderDocumentCount(folderName);
+                          return _buildFolderItem(
+                            icon: Icons.folder,
+                            iconColor: const Color(0xFF062AAE),
+                            title: folderName,
+                            subtitle: '$count files',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      CustomFolderPage(folderName: folderName),
+                                ),
+                              );
+                            },
+                          );
+                        }),
                         const SizedBox(height: 80),
                       ],
                     ),
@@ -285,7 +301,7 @@ class _FilesPageState extends State<FilesPage> {
               ],
             ),
           ),
-          floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
             heroTag: 'files_fab',
             onPressed: () => showAddMenu(
               context,
@@ -296,6 +312,7 @@ class _FilesPageState extends State<FilesPage> {
             shape: const CircleBorder(),
             child: const Icon(Icons.upload_file_rounded, color: Colors.white, size: 28),
           ),
+          ),
         );
       },
     );

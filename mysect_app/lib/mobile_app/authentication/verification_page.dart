@@ -149,6 +149,7 @@ class _VerificationPageState extends State<VerificationPage> {
                       _startTimer();
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
+                          dismissDirection: DismissDirection.down,
                           content: Text(
                             widget.email != null && widget.email!.isNotEmpty
                                 ? 'A new 6-digit verification code has been sent to ${widget.email}.'
@@ -156,7 +157,7 @@ class _VerificationPageState extends State<VerificationPage> {
                             style: GoogleFonts.poppins(color: Colors.white),
                           ),
                           backgroundColor: const Color(0xFF062AAE),
-                          duration: const Duration(seconds: 2),
+                          duration: const Duration(seconds: 3),
                         ),
                       );
                     }
@@ -194,11 +195,13 @@ class _VerificationPageState extends State<VerificationPage> {
               if (code.length != 6) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please enter the 6-digit code',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;

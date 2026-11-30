@@ -13,12 +13,14 @@ class SubmitSsmFilingPage extends StatefulWidget {
   final String? initialFilingType;
   final String? initialTitle;
   final String? initialDescription;
+  final List<String>? initialAttachedFiles;
 
   const SubmitSsmFilingPage({
     super.key,
     this.initialFilingType,
     this.initialTitle,
     this.initialDescription,
+    this.initialAttachedFiles,
   });
 
   @override
@@ -145,8 +147,13 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
       text: 'Dear Secretary, please review the attached files and prepare the submission for SSM.',
     );
 
-    // Add 1 default sample file based on filing type for immediate convenience
-    _attachedFiles.add('${_selectedFilingType.split(' ').take(2).join('_')}_Draft_Document.pdf (1.8 MB)');
+    if (widget.initialAttachedFiles != null &&
+        widget.initialAttachedFiles!.isNotEmpty) {
+      _attachedFiles.addAll(widget.initialAttachedFiles!);
+    } else {
+      // Add 1 default sample file based on filing type for immediate convenience
+      _attachedFiles.add('${_selectedFilingType.split(' ').take(2).join('_')}_Draft_Document.pdf (1.8 MB)');
+    }
   }
 
   @override
@@ -186,14 +193,6 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
     );
   }
 
-  void _addSampleFile(String fileName) {
-    setState(() {
-      if (!_attachedFiles.contains(fileName)) {
-        _attachedFiles.add(fileName);
-      }
-    });
-  }
-
   Future<void> _selectDeadline() async {
     final picked = await showDatePicker(
       context: context,
@@ -231,11 +230,13 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
     if (_attachedFiles.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          dismissDirection: DismissDirection.down,
+          duration: const Duration(seconds: 3),
           content: Text(
             'Please attach at least one document for the secretary.',
             style: GoogleFonts.poppins(),
           ),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: const Color(0xFF062AAE),
         ),
       );
       return;
@@ -656,6 +657,7 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
                         setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            dismissDirection: DismissDirection.down,
                             content: Row(
                               children: [
                                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
@@ -668,8 +670,8 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
                                 ),
                               ],
                             ),
-                            backgroundColor: const Color(0xFF059669),
-                            duration: const Duration(seconds: 4),
+                            backgroundColor: const Color(0xFF062AAE),
+                            duration: const Duration(seconds: 3),
                           ),
                         );
                       },
@@ -705,9 +707,8 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
             const AppTopHeader(),
             Padding(
               padding: const EdgeInsets.only(
-                left: 16.0,
-                right: 16.0,
-                top: 8.0,
+                left: AppTopHeader.horizontalPadding,
+                right: AppTopHeader.horizontalPadding,
                 bottom: 6.0,
               ),
               child: Row(
@@ -715,16 +716,16 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
                   IconButton(
                     icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87, size: 20),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    'Submit Files to Secretary',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black87,
+                  Expanded(
+                    child: Text(
+                      'Submit Files to Secretary',
+                      style: AppTopHeader.pageTitleStyle(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -1063,38 +1064,6 @@ class _SubmitSsmFilingPageState extends State<SubmitSsmFilingPage> {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Quick add document presets for user convenience
-                      Text(
-                        'Quick Document Templates:',
-                        style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey.shade600),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          ActionChip(
-                            avatar: const Icon(Icons.add, size: 14, color: Color(0xFF062AAE)),
-                            label: Text('+ Form 48A Consent', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF062AAE))),
-                            backgroundColor: const Color(0xFFEFF6FF),
-                            onPressed: () => _addSampleFile('Form_48A_Consent_to_Act_Signed.pdf (620 KB)'),
-                          ),
-                          ActionChip(
-                            avatar: const Icon(Icons.add, size: 14, color: Color(0xFF062AAE)),
-                            label: Text('+ Board Resolution', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF062AAE))),
-                            backgroundColor: const Color(0xFFEFF6FF),
-                            onPressed: () => _addSampleFile('Board_Resolution_Approval.pdf (840 KB)'),
-                          ),
-                          ActionChip(
-                            avatar: const Icon(Icons.add, size: 14, color: Color(0xFF062AAE)),
-                            label: Text('+ Director NRIC Copy', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF062AAE))),
-                            backgroundColor: const Color(0xFFEFF6FF),
-                            onPressed: () => _addSampleFile('NRIC_Director_Identification.pdf (1.1 MB)'),
-                          ),
-                        ],
                       ),
                       const SizedBox(height: 14),
 

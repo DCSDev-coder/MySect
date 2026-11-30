@@ -104,11 +104,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               if (email.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please enter your email address.',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;

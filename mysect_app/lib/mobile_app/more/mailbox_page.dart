@@ -31,31 +31,27 @@ class _MailboxPageState extends State<MailboxPage> {
         child: Column(
           children: [
             const AppTopHeader(),
-            
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     'Mailbox',
-                    style: GoogleFonts.poppins(
-                      color: Colors.black,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTopHeader.pageTitleStyle(),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTopHeader.titleBottomSpacing),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -95,6 +91,8 @@ class _MailboxPageState extends State<MailboxPage> {
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text('Redirecting to subscription...', style: GoogleFonts.poppins()),
                               backgroundColor: const Color(0xFF062AAE),
                             ),

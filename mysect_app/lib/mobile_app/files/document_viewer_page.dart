@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../widgets/app_top_header.dart';
 
 class DocumentViewerPage extends StatelessWidget {
   final String fileName;
@@ -15,11 +14,10 @@ class DocumentViewerPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        top: false,
+        top: true,
         child: Column(
           children: [
-            const AppTopHeader(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -31,8 +29,8 @@ class DocumentViewerPage extends StatelessWidget {
                       size: 20,
                     ),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

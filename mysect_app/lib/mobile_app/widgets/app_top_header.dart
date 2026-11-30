@@ -1,94 +1,53 @@
 import 'package:flutter/material.dart';
-import '../notifications/notifications_page.dart';
-import '../services/notification_service.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Standardized top header with the MySect logo and notification bell.
-/// Positioned higher up (closer to the status bar / camera cutout) uniformly across all pages.
+/// Top safe-area spacer and optional trailing action (e.g. Skip on intros).
+/// Logo and global notification bell have been removed so pages render full screen.
 class AppTopHeader extends StatelessWidget {
+  static const double horizontalPadding = 20.0;
+  static const double titleBottomSpacing = 16.0;
+
+  static TextStyle pageTitleStyle() => GoogleFonts.poppins(
+        color: Colors.black,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+      );
+
   final bool showNotificationBell;
   final VoidCallback? onNotificationTap;
   final Widget? trailing;
+  final double logoWidth;
 
   const AppTopHeader({
     super.key,
     this.showNotificationBell = true,
     this.onNotificationTap,
     this.trailing,
+    this.logoWidth = 56,
   });
 
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
-    // Keep the logo and notification bell high up near the top/status bar
-    final elevatedTop = topPadding > 0 ? (topPadding + 4.0) : 12.0;
+    final elevatedTop = topPadding + 16.0;
+
+    if (trailing == null) {
+      return SizedBox(height: elevatedTop);
+    }
 
     return Padding(
       padding: EdgeInsets.only(
         left: 16.0,
         top: elevatedTop,
         right: 16.0,
-        bottom: 8.0,
+        bottom: 4.0,
       ),
       child: SizedBox(
-        height: 48.0,
+        height: 44.0,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/mysect_logo.png',
-              width: 56,
-              fit: BoxFit.contain,
-            ),
-            if (trailing != null)
-              trailing!
-            else if (showNotificationBell)
-              AnimatedBuilder(
-                animation: NotificationService.instance,
-                builder: (context, _) {
-                  final unreadCount = NotificationService.instance.unreadCount;
-                  return IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Icon(
-                          Icons.notifications_none,
-                          color: Colors.black87,
-                          size: 24,
-                        ),
-                        if (unreadCount > 0)
-                          Positioned(
-                            right: 1,
-                            top: 1,
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDC2626),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 1),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    onPressed: onNotificationTap ??
-                        () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NotificationsPage(),
-                            ),
-                          );
-                        },
-                  );
-                },
-              )
-            else
-              const SizedBox(width: 48, height: 48),
-          ],
+          children: [trailing!],
         ),
       ),
     );

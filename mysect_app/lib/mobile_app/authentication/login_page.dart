@@ -180,11 +180,13 @@ class _LoginPageState extends State<LoginPage> {
               if (email.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please enter email address',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -193,11 +195,13 @@ class _LoginPageState extends State<LoginPage> {
               if (password.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Please enter password',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -206,11 +210,13 @@ class _LoginPageState extends State<LoginPage> {
               if (email != 'test@gmail.com') {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Account not found with this email',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;
@@ -219,11 +225,13 @@ class _LoginPageState extends State<LoginPage> {
               if (password != 'Dtct+1234') {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    dismissDirection: DismissDirection.down,
+                    duration: const Duration(seconds: 3),
                     content: Text(
                       'Incorrect password',
                       style: GoogleFonts.poppins(color: Colors.white),
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: const Color(0xFF062AAE),
                   ),
                 );
                 return;

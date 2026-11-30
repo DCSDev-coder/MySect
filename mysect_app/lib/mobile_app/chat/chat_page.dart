@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import '../widgets/app_top_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/ssm_filing_model.dart';
@@ -179,7 +180,8 @@ class _ChatPageState extends State<ChatPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false,
-      body: SafeArea(
+      body: buildBodyWithPinnedFab(
+            body: SafeArea(
         top: false,
         child: Column(
           children: [
@@ -191,18 +193,13 @@ class _ChatPageState extends State<ChatPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
                           'Chats',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                         GestureDetector(
                           onTap: () {
@@ -214,7 +211,7 @@ class _ChatPageState extends State<ChatPage> {
                             );
                           },
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: const Duration(seconds: 3),
                             height: 36,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
@@ -308,7 +305,7 @@ class _ChatPageState extends State<ChatPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
         heroTag: 'chat_fab',
         onPressed: () => _openNewConversation('MySect AI Assistant'),
         backgroundColor: const Color(0xFF062AAE),
@@ -319,6 +316,7 @@ class _ChatPageState extends State<ChatPage> {
           size: 24,
         ),
       ),
+          ),
     );
   }
 
@@ -354,6 +352,7 @@ class _ChatPageState extends State<ChatPage> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
+                dismissDirection: DismissDirection.down,
                 content: Text(
                   isPinned
                       ? 'Unpinned "${conv.title}"'
@@ -361,7 +360,7 @@ class _ChatPageState extends State<ChatPage> {
                   style: GoogleFonts.poppins(fontSize: 12),
                 ),
                 backgroundColor: const Color(0xFF062AAE),
-                duration: const Duration(seconds: 2),
+                duration: const Duration(seconds: 3),
               ),
             );
           },

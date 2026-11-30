@@ -501,6 +501,152 @@ class SecretaryDocumentService extends ChangeNotifier {
     notifyListeners();
   }
 
+  final List<FolderDocumentSlot> _folderSlots = [
+    FolderDocumentSlot(
+      id: 'slot-acc-01',
+      folder: 'Accounting',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Management Accounts Q3',
+      subtitle: 'Financial Statements • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Q3_Balance_Sheet.pdf', 'Q3_PL_Statement.pdf', 'Q3_Cashflow.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-acc-02',
+      folder: 'Accounting',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Bank Statements - Oct',
+      subtitle: 'Maybank Corporate • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Oct_Maybank_1.pdf', 'Oct_Maybank_2.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-corp-01',
+      folder: 'Corporate',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'SSM Statutory Forms',
+      subtitle: 'Section 58 & 78 • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Sec58_Form.pdf', 'Sec78_Form.pdf', 'Resolution.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-pers-01',
+      folder: 'Personal',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Director Personal Information',
+      subtitle: 'NRIC, Passport & Proof of Address • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Passport_1.pdf', 'NRIC_Copy.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-oth-01',
+      folder: 'Other',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Office Tenancy Agreement',
+      subtitle: 'Signed Commercial Lease • PDF',
+      requiredActions: 2,
+      uploadedFiles: [],
+    ),
+  ];
+
+  List<FolderDocumentSlot> get folderSlots => List.unmodifiable(_folderSlots);
+
+  List<FolderDocumentSlot> folderSlotsForCompany(String companyName) {
+    return _folderSlots
+        .where(
+          (s) =>
+              s.companyName.toLowerCase().trim() ==
+              companyName.toLowerCase().trim(),
+        )
+        .toList();
+  }
+
+  Future<void> syncFolderSlotsFromBackend() async {
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots',
+      'http://localhost:5173/api/folder-slots',
+      'http://10.0.2.2:5173/api/folder-slots',
+    ];
+    for (final url in candidateUrls) {
+      try {
+        final response = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(milliseconds: 1500));
+        if (response.statusCode == 200) {
+          final List<dynamic> data = jsonDecode(response.body);
+          _folderSlots
+            ..clear()
+            ..addAll(
+              data.map(
+                (j) => FolderDocumentSlot.fromJson(
+                  Map<String, dynamic>.from(j as Map),
+                ),
+              ),
+            );
+          notifyListeners();
+          return;
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> addFolderSlot({
+    required String folder,
+    required String companyName,
+    required String title,
+    required String subtitle,
+    required int requiredActions,
+  }) async {
+    final slot = FolderDocumentSlot(
+      id: 'slot-${DateTime.now().millisecondsSinceEpoch}',
+      folder: folder,
+      companyName: companyName,
+      title: title,
+      subtitle: subtitle,
+      requiredActions: requiredActions,
+      createdBy: _profile.name,
+    );
+    _folderSlots.insert(0, slot);
+    notifyListeners();
+
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots',
+      'http://localhost:5173/api/folder-slots',
+      'http://10.0.2.2:5173/api/folder-slots',
+    ];
+    for (final url in candidateUrls) {
+      try {
+        final res = await http
+            .post(
+              Uri.parse(url),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(slot.toJson()),
+            )
+            .timeout(const Duration(milliseconds: 1500));
+        if (res.statusCode == 201 || res.statusCode == 200) return;
+      } catch (_) {}
+    }
+  }
+
+  Future<void> deleteFolderSlot(String slotId) async {
+    _folderSlots.removeWhere((s) => s.id == slotId);
+    notifyListeners();
+
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots/',
+      'http://localhost:5173/api/folder-slots/',
+      'http://10.0.2.2:5173/api/folder-slots/',
+    ];
+    for (final base in candidateUrls) {
+      try {
+        final res = await http
+            .delete(Uri.parse('$base${Uri.encodeComponent(slotId)}'))
+            .timeout(const Duration(milliseconds: 1500));
+        if (res.statusCode == 200) return;
+      } catch (_) {}
+    }
+  }
+
   /// SECRETARY ACTION: Check and review a document (Approve, Reject, or Ask Details)
   Future<void> reviewDocument(
     String docId,

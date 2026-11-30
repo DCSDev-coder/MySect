@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../chat/chat_page.dart';
+import '../chat/active_chat_page.dart';
+import '../widgets/app_top_header.dart';
 
 class _FaqItem {
   final String question;
@@ -21,15 +23,23 @@ class ReferralPage extends StatefulWidget {
   State<ReferralPage> createState() => _ReferralPageState();
 }
 
-class _ReferralPageState extends State<ReferralPage> {
-  final String _referralCode = 'MYSECT-5EST5';
+class _ReferralPageState extends State<ReferralPage>
+    with SingleTickerProviderStateMixin {
   final String _referralLink = 'https://mysect.com/ref/MYSECT-5EST5';
+  bool _linkCopied = false;
+  final GlobalKey _copyIconKey = GlobalKey();
+  late final AnimationController _confettiController;
+  Offset? _confettiOrigin;
 
   late final List<_FaqItem> _faqs;
 
   @override
   void initState() {
     super.initState();
+    _confettiController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
     _faqs = [
       _FaqItem(
         question: 'Who is eligible to participate in the referral program?',
@@ -64,11 +74,40 @@ class _ReferralPageState extends State<ReferralPage> {
     ];
   }
 
-  void _copyToClipboard(String text, String label) {
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
+  void _triggerConfetti() {
+    final iconBox = _copyIconKey.currentContext?.findRenderObject() as RenderBox?;
+    final pageBox = context.findRenderObject() as RenderBox?;
+    if (iconBox != null && pageBox != null) {
+      final globalCenter = iconBox.localToGlobal(iconBox.size.center(Offset.zero));
+      _confettiOrigin = pageBox.globalToLocal(globalCenter);
+    } else {
+      _confettiOrigin = null;
+    }
+    _confettiController.forward(from: 0);
+  }
+
+  void _copyToClipboard(String text, String label, {bool showSnackBar = true}) {
     Clipboard.setData(ClipboardData(text: text)).then((_) {
       if (!mounted) return;
+      if (text == _referralLink) {
+        setState(() => _linkCopied = true);
+        _triggerConfetti();
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) {
+            setState(() => _linkCopied = false);
+          }
+        });
+      }
+      if (!showSnackBar) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          dismissDirection: DismissDirection.down,
           content: Text(
             '$label copied to clipboard!',
             style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
@@ -76,23 +115,99 @@ class _ReferralPageState extends State<ReferralPage> {
           backgroundColor: const Color(0xFF062AAE),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(seconds: 3),
         ),
       );
     });
   }
 
   void _shareLink() {
-    _copyToClipboard(_referralLink, 'Referral link');
+    final inviteMessage =
+        'Join me on MySect for effortless company secretarial management: $_referralLink';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Share Referral Link',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _referralLink,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF062AAE),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEFF6FF),
+                    child: Icon(Icons.copy_rounded, color: Color(0xFF062AAE)),
+                  ),
+                  title: Text(
+                    'Copy Referral Link',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _copyToClipboard(_referralLink, 'Referral link');
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFECFDF5),
+                    child: Icon(Icons.chat_rounded, color: Color(0xFF059669)),
+                  ),
+                  title: Text(
+                    'Share Invite Message',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    'Copies invite text with your link for WhatsApp, Telegram, or SMS',
+                    style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _copyToClipboard(inviteMessage, 'Referral invite');
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          SafeArea(
+        top: false,
         child: Column(
           children: [
+            const AppTopHeader(),
             Expanded(
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -101,23 +216,23 @@ class _ReferralPageState extends State<ReferralPage> {
                   children: [
                     // Top App Bar Navigation
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.only(
+                        left: AppTopHeader.horizontalPadding,
+                        right: AppTopHeader.horizontalPadding,
+                        bottom: 12,
+                      ),
                       child: Row(
                         children: [
                           IconButton(
                             icon: const Icon(Icons.arrow_back, color: Colors.black87),
                             onPressed: () => Navigator.pop(context),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                           ),
                           const SizedBox(width: 14),
                           Text(
                             'Referral Program',
-                            style: GoogleFonts.poppins(
-                              color: Colors.black,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: AppTopHeader.pageTitleStyle(),
                           ),
                         ],
                       ),
@@ -268,7 +383,7 @@ class _ReferralPageState extends State<ReferralPage> {
 
                     const SizedBox(height: 20),
 
-                    // Referral Link & Code Box
+                    // Referral Link Box
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Container(
@@ -292,96 +407,52 @@ class _ReferralPageState extends State<ReferralPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Your Unique Referral Code',
+                                  'Your Referral Link',
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: Colors.grey.shade700,
                                   ),
                                 ),
-                                InkWell(
-                                  onTap: () => _copyToClipboard(_referralCode, 'Referral code'),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.copy, size: 14, color: Color(0xFF062AAE)),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Copy Code',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF062AAE),
-                                          ),
-                                        ),
-                                      ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF062AAE).withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'Active',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF062AAE),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    _referralCode,
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                      color: const Color(0xFF062AAE),
-                                      letterSpacing: 1.0,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF062AAE).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Active',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF062AAE),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Referral Link',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             InkWell(
-                              onTap: () => _copyToClipboard(_referralLink, 'Referral link'),
+                              onTap: () => _copyToClipboard(
+                                _referralLink,
+                                'Referral link',
+                                showSnackBar: false,
+                              ),
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.grey.shade300),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.link_rounded, size: 18, color: Colors.grey),
+                                    const Icon(
+                                      Icons.link_rounded,
+                                      size: 18,
+                                      color: Color(0xFF062AAE),
+                                    ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
@@ -389,11 +460,32 @@ class _ReferralPageState extends State<ReferralPage> {
                                         style: GoogleFonts.poppins(
                                           color: Colors.black87,
                                           fontSize: 13,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    const Icon(Icons.copy_rounded, size: 18, color: Color(0xFF062AAE)),
+                                    AnimatedSwitcher(
+                                      key: _copyIconKey,
+                                      duration: const Duration(milliseconds: 250),
+                                      transitionBuilder: (child, anim) => ScaleTransition(
+                                        scale: anim,
+                                        child: FadeTransition(opacity: anim, child: child),
+                                      ),
+                                      child: _linkCopied
+                                          ? const Icon(
+                                              Icons.check_rounded,
+                                              key: ValueKey('copied'),
+                                              size: 20,
+                                              color: Color(0xFF10B981),
+                                            )
+                                          : const Icon(
+                                              Icons.copy_rounded,
+                                              key: ValueKey('copy'),
+                                              size: 18,
+                                              color: Color(0xFF062AAE),
+                                            ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -404,9 +496,13 @@ class _ReferralPageState extends State<ReferralPage> {
                               height: 48,
                               child: ElevatedButton.icon(
                                 onPressed: _shareLink,
-                                icon: const Icon(Icons.share_rounded, size: 18, color: Colors.white),
+                                icon: const Icon(
+                                  Icons.share_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
                                 label: Text(
-                                  'Share Referral Link',
+                                  'Share Link',
                                   style: GoogleFonts.poppins(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w600,
@@ -462,9 +558,9 @@ class _ReferralPageState extends State<ReferralPage> {
                         children: [
                           _buildHowItWorksStep(
                             stepNumber: '1',
-                            title: 'Share Your Code or Link',
+                            title: 'Share Your Referral Link',
                             description:
-                                'Send your invite link or code to fellow company directors, founders, or business owners.',
+                                'Send your invite link to fellow company directors, founders, or business owners.',
                             icon: Icons.send_rounded,
                             iconColor: const Color(0xFF2563EB),
                             bgColor: const Color(0xFFEFF6FF),
@@ -576,9 +672,24 @@ class _ReferralPageState extends State<ReferralPage> {
                             const SizedBox(height: 14),
                             ElevatedButton.icon(
                               onPressed: () {
+                                final now = TimeOfDay.now().format(context);
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (context) => const ChatPage()),
+                                  MaterialPageRoute(
+                                    builder: (context) => ActiveChatPage(
+                                      title: 'Secretarial Support',
+                                      isResolved: false,
+                                      isAssistant: true,
+                                      initialMessages: [
+                                        ChatMessage(
+                                          text:
+                                              'Hi! I am MySect AI Assistant. How can I help you with referrals or secretarial support?',
+                                          isMe: false,
+                                          time: now,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 );
                               },
                               icon: const Icon(Icons.chat_bubble_outline_rounded,
@@ -611,6 +722,28 @@ class _ReferralPageState extends State<ReferralPage> {
             ),
           ],
         ),
+      ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _confettiController,
+                builder: (context, _) {
+                  if (_confettiController.isDismissed ||
+                      _confettiController.value == 0 ||
+                      _confettiController.value >= 1.0) {
+                    return const SizedBox.shrink();
+                  }
+                  return CustomPaint(
+                    painter: _ConfettiPainter(
+                      progress: _confettiController.value,
+                      origin: _confettiOrigin,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -778,4 +911,60 @@ class _ReferralPageState extends State<ReferralPage> {
       ),
     );
   }
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final double progress;
+  final Offset? origin;
+
+  _ConfettiPainter({required this.progress, this.origin});
+
+  static const _colors = [
+    Color(0xFF062AAE),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFFEC4899),
+    Color(0xFF8B5CF6),
+    Color(0xFF0EA5E9),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = origin ?? Offset(size.width * 0.8, size.height * 0.4);
+    final opacity = (1.0 - Curves.easeIn.transform(progress)).clamp(0.0, 1.0);
+    if (opacity <= 0) return;
+
+    const count = 24;
+    for (int i = 0; i < count; i++) {
+      final rand = math.Random(i * 97 + 13);
+      final angle = -math.pi + rand.nextDouble() * math.pi * 2;
+      final speed = 60.0 + rand.nextDouble() * 110.0;
+      final t = Curves.easeOut.transform(progress);
+      final dx = math.cos(angle) * speed * t;
+      final dy = math.sin(angle) * speed * t + 110.0 * progress * progress;
+
+      final paint = Paint()
+        ..color = _colors[i % _colors.length].withValues(alpha: opacity);
+
+      canvas.save();
+      canvas.translate(center.dx + dx, center.dy + dy);
+      canvas.rotate(progress * (i.isEven ? 6.0 : -6.0));
+      if (i % 3 == 0) {
+        canvas.drawCircle(Offset.zero, 3.2, paint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-4, -2.2, 8, 4.4),
+            const Radius.circular(1.2),
+          ),
+          paint,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.origin != origin;
 }

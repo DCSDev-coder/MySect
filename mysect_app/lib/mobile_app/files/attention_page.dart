@@ -2,36 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:file_picker/file_picker.dart';
 import 'document_viewer_page.dart';
-import '../widgets/custom_bottom_nav_bar.dart';
-import '../widgets/app_top_header.dart';
-import '../home/home_page.dart';
 import '../services/secretary_document_service.dart';
-import '../services/ssm_filing_service.dart';
 import '../models/client_document_model.dart';
-import '../models/ssm_filing_model.dart';
-import '../transactions/ssm_filing_detail_page.dart';
 
 class AttentionPage extends StatelessWidget {
   const AttentionPage({super.key});
 
-  void _onItemTapped(BuildContext context, int index) {
-    if (index == 2) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (context) => HomePage(initialIndex: index)),
-      (route) => false,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([
-        SecretaryDocumentService.instance,
-        SsmFilingService.instance,
-      ]),
+      animation: SecretaryDocumentService.instance,
       builder: (context, _) {
         final secService = SecretaryDocumentService.instance;
-        final ssmService = SsmFilingService.instance;
 
         final docsNeedingAction = secService.documents
             .where((d) =>
@@ -39,19 +21,14 @@ class AttentionPage extends StatelessWidget {
                 d.status == DocumentReviewStatus.rejected)
             .toList();
 
-        final filingsNeedingReply = ssmService.filings
-            .where((f) => f.status == SsmFilingStatus.secretaryReplied)
-            .toList();
-
-        final hasNoItems = docsNeedingAction.isEmpty && filingsNeedingReply.isEmpty;
+        final hasNoItems = docsNeedingAction.isEmpty;
 
         return Scaffold(
           backgroundColor: Colors.white,
           body: SafeArea(
-            top: false,
+            top: true,
             child: Column(
               children: [
-                const AppTopHeader(),
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -64,8 +41,8 @@ class AttentionPage extends StatelessWidget {
                           size: 20,
                         ),
                         onPressed: () => Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -139,20 +116,6 @@ class AttentionPage extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 12),
                                 ...docsNeedingAction.map((doc) => _buildDocActionCard(context, doc)),
-                                const SizedBox(height: 24),
-                              ],
-                              if (filingsNeedingReply.isNotEmpty) ...[
-                                Text(
-                                  'SECRETARY CLARIFICATIONS (${filingsNeedingReply.length})',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey.shade700,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                ...filingsNeedingReply.map((filing) => _buildFilingActionCard(context, filing)),
                               ],
                               const SizedBox(height: 80),
                             ],
@@ -161,10 +124,6 @@ class AttentionPage extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          bottomNavigationBar: CustomBottomNavBar(
-            currentIndex: 2,
-            onTap: (index) => _onItemTapped(context, index),
           ),
         );
       },
@@ -233,14 +192,40 @@ class AttentionPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      doc.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: Colors.black,
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                DocumentViewerPage(fileName: doc.title),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              doc.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: const Color(0xFF062AAE),
+                                decoration: TextDecoration.underline,
+                                decorationColor: const Color(0xFF062AAE),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 13,
+                            color: Color(0xFF062AAE),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -256,15 +241,9 @@ class AttentionPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: isRejected ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isRejected ? const Color(0xFFFECACA) : const Color(0xFFBFDBFE),
-              ),
-            ),
+          Material(
+            color: isRejected ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(8),
             child: InkWell(
               onTap: () => _showFeedbackDialog(
                 context,
@@ -273,184 +252,101 @@ class AttentionPage extends StatelessWidget {
                 isRejected: isRejected,
               ),
               borderRadius: BorderRadius.circular(8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    isRejected ? Icons.error_outline : Icons.help_outline,
-                    size: 16,
-                    color: isRejected ? Colors.red.shade700 : const Color(0xFF2563EB),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isRejected ? const Color(0xFFFECACA) : const Color(0xFFBFDBFE),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Secretary ($reviewer)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: isRejected ? Colors.red.shade900 : const Color(0xFF1E40AF),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isRejected ? Icons.error_outline : Icons.help_outline,
+                      size: 16,
+                      color: isRejected ? Colors.red.shade700 : const Color(0xFF2563EB),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Secretary ($reviewer)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: isRejected ? Colors.red.shade900 : const Color(0xFF1E40AF),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Text(
+                      'View details',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isRejected ? Colors.red.shade700 : const Color(0xFF2563EB),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: isRejected ? Colors.red.shade700 : const Color(0xFF2563EB),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 34,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => DocumentViewerPage(fileName: doc.title),
+          Align(
+            alignment: Alignment.centerRight,
+            child: SizedBox(
+              height: 34,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  final result = await FilePicker.pickFile();
+                  if (result != null) {
+                    await SecretaryDocumentService.instance.reuploadDocument(
+                      doc.id,
+                      result.name,
+                      '1.6 MB',
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        dismissDirection: DismissDirection.down,
+                        duration: const Duration(seconds: 3),
+                        content: Text(
+                          'Uploaded ${result.name} - sent to Secretary for re-review',
+                          style: GoogleFonts.poppins(),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.visibility_outlined, size: 14),
-                    label: Text(
-                      'View File',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                        backgroundColor: const Color(0xFF062AAE),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF062AAE),
-                      side: const BorderSide(color: Color(0xFF062AAE), width: 1.2),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 34,
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      final result = await FilePicker.pickFile();
-                      if (result != null) {
-                        await SecretaryDocumentService.instance.reuploadDocument(
-                          doc.id,
-                          result.name,
-                          '1.6 MB',
-                        );
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Uploaded ${result.name} - sent to Secretary for re-review',
-                                style: GoogleFonts.poppins()),
-                            backgroundColor: const Color(0xFF062AAE),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.upload_file_rounded, size: 14, color: Colors.white),
-                    label: Text(
-                      'Re-upload',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF062AAE),
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilingActionCard(BuildContext context, SsmFiling filing) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.amber.shade300, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Secretary Replied',
+                    );
+                  }
+                },
+                icon: const Icon(Icons.upload_file_rounded, size: 14, color: Colors.white),
+                label: Text(
+                  'Re-upload',
                   style: GoogleFonts.poppins(
-                    color: Colors.amber.shade900,
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF062AAE),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              Text(
-                'Due ${filing.deadline}',
-                style: GoogleFonts.poppins(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            filing.title,
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '${filing.referenceNo} • ${filing.companyName}',
-            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => SsmFilingDetailPage(filingId: filing.id),
-                ),
-              );
-            },
-            icon: const Icon(Icons.reply_rounded, size: 16, color: Colors.white),
-            label: const Text('View & Reply to Secretary', style: TextStyle(color: Colors.white)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF062AAE),
-              minimumSize: const Size.fromHeight(42),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
         ],

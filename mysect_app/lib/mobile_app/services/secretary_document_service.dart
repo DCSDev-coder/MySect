@@ -101,6 +101,63 @@ class SecretaryDocumentService extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool canClientModify(ClientDocument doc) {
+    final isUnsorted = doc.folder == 'Unsorted' || doc.folder == null;
+    if (isUnsorted) return true;
+    return doc.status != DocumentReviewStatus.approved &&
+        doc.status != DocumentReviewStatus.pendingReview;
+  }
+
+  List<String> getCustomFolderNames({String? companyName}) {
+    const builtIn = {'accounting', 'corporate', 'personal', 'other', 'unsorted'};
+    final names = <String>{};
+    for (final slot in _folderSlots) {
+      final matchesComp = companyName == null ||
+          companyName.isEmpty ||
+          slot.companyName.toLowerCase().trim() ==
+              companyName.toLowerCase().trim();
+      if (matchesComp && !builtIn.contains(slot.folder.toLowerCase())) {
+        names.add(slot.folder);
+      }
+    }
+    for (final doc in _documents) {
+      final f = doc.effectiveFolder;
+      if (!builtIn.contains(f.toLowerCase())) {
+        names.add(f);
+      }
+    }
+    return names.toList();
+  }
+
+  void renameDocument(String docId, String newTitle) {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    final index = _documents.indexWhere((d) => d.id == docId);
+    if (index == -1 || !canClientModify(_documents[index])) return;
+    final oldTitle = _documents[index].title;
+    _documents[index].title = trimmed;
+    _documents[index].auditTrail.add(
+      DocumentAuditItem(
+        timestamp: DateTime.now()
+            .toIso8601String()
+            .substring(0, 16)
+            .replaceAll('T', ' '),
+        action: 'RENAMED',
+        actor: 'Adam Bin Hamzah (Managing Director)',
+        details: 'Renamed document from "$oldTitle" to "$trimmed".',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteDocument(String docId) {
+    final before = _documents.length;
+    _documents.removeWhere((d) => d.id == docId && canClientModify(d));
+    if (_documents.length != before) {
+      notifyListeners();
+    }
+  }
+
   Future<void> reuploadDocument(
     String docId,
     String newFileName,
@@ -574,6 +631,130 @@ class SecretaryDocumentService extends ChangeNotifier {
     _isConnectedToBackend = false;
     _isSyncing = false;
     notifyListeners();
+    await syncFolderSlotsFromBackend();
+  }
+
+  final List<FolderDocumentSlot> _folderSlots = [
+    FolderDocumentSlot(
+      id: 'slot-acc-01',
+      folder: 'Accounting',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Management Accounts Q3',
+      subtitle: 'Financial Statements • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Q3_Balance_Sheet.pdf', 'Q3_PL_Statement.pdf', 'Q3_Cashflow.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-acc-02',
+      folder: 'Accounting',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Bank Statements - Oct',
+      subtitle: 'Maybank Corporate • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Oct_Maybank_1.pdf', 'Oct_Maybank_2.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-corp-01',
+      folder: 'Corporate',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'SSM Statutory Forms',
+      subtitle: 'Section 58 & 78 • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Sec58_Form.pdf', 'Sec78_Form.pdf', 'Resolution.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-pers-01',
+      folder: 'Personal',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Director Personal Information',
+      subtitle: 'NRIC, Passport & Proof of Address • PDF',
+      requiredActions: 3,
+      uploadedFiles: ['Passport_1.pdf', 'NRIC_Copy.pdf'],
+    ),
+    FolderDocumentSlot(
+      id: 'slot-oth-01',
+      folder: 'Other',
+      companyName: 'Data Center Specialists Sdn Bhd (M)',
+      title: 'Office Tenancy Agreement',
+      subtitle: 'Signed Commercial Lease • PDF',
+      requiredActions: 2,
+      uploadedFiles: [],
+    ),
+  ];
+
+  List<FolderDocumentSlot> getFolderSlots(String folder, {String? companyName}) {
+    return _folderSlots.where((s) {
+      final matchesFolder =
+          s.folder.toLowerCase() == folder.toLowerCase();
+      if (!matchesFolder) return false;
+      if (companyName == null || companyName.isEmpty) return true;
+      return s.companyName.toLowerCase().trim() ==
+          companyName.toLowerCase().trim();
+    }).toList();
+  }
+
+  Future<void> syncFolderSlotsFromBackend() async {
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots',
+      'http://localhost:5173/api/folder-slots',
+      'http://10.0.2.2:5173/api/folder-slots',
+    ];
+    for (final url in candidateUrls) {
+      try {
+        final res = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(milliseconds: 1500));
+        if (res.statusCode == 200) {
+          final List<dynamic> data = jsonDecode(res.body);
+          _folderSlots
+            ..clear()
+            ..addAll(
+              data.map(
+                (j) => FolderDocumentSlot.fromJson(
+                  Map<String, dynamic>.from(j as Map),
+                ),
+              ),
+            );
+          notifyListeners();
+          return;
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> addAttachmentToSlot(String slotId, String fileName) async {
+    final idx = _folderSlots.indexWhere((s) => s.id == slotId);
+    if (idx != -1 && !_folderSlots[idx].uploadedFiles.contains(fileName)) {
+      _folderSlots[idx].uploadedFiles.add(fileName);
+      notifyListeners();
+    }
+
+    const candidateUrls = [
+      'http://127.0.0.1:5173/api/folder-slots/',
+      'http://localhost:5173/api/folder-slots/',
+      'http://10.0.2.2:5173/api/folder-slots/',
+    ];
+    for (final base in candidateUrls) {
+      try {
+        final res = await http
+            .post(
+              Uri.parse('$base${Uri.encodeComponent(slotId)}/attachments'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'fileName': fileName}),
+            )
+            .timeout(const Duration(milliseconds: 1500));
+        if (res.statusCode == 200) return;
+      } catch (_) {}
+    }
+  }
+
+  void removeAttachmentFromSlot(String slotId, int index) {
+    final idx = _folderSlots.indexWhere((s) => s.id == slotId);
+    if (idx == -1) return;
+    if (index >= 0 && index < _folderSlots[idx].uploadedFiles.length) {
+      _folderSlots[idx].uploadedFiles.removeAt(index);
+      notifyListeners();
+    }
   }
 
   /// SECRETARY ACTION: Check and review a document (Approve, Reject, or Ask Details)

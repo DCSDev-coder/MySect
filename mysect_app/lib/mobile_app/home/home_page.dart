@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
 import '../notifications/notifications_page.dart';
@@ -10,13 +12,16 @@ import '../chat/chat_page.dart';
 import '../more/more_page.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import '../tasks/document_needed_page.dart';
+import '../tasks/files_to_submit_page.dart';
+import '../tasks/lhdn_stamping_select_page.dart';
 import '../tasks/replies_needed_page.dart';
 import '../services/company_service.dart';
 import '../models/company_model.dart';
 import '../services/ssm_filing_service.dart';
 import '../services/compliance_service.dart';
-import '../widgets/app_top_header.dart';
+import '../services/notification_service.dart';
 import '../widgets/mysect_stroke_logo_loader.dart';
+import '../widgets/app_top_header.dart';
 
 class HomePage extends StatefulWidget {
   final int initialIndex;
@@ -34,7 +39,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
   late int _selectedIndex;
   final CompanyService _companyService = CompanyService.instance;
   late String _selectedCompany;
@@ -43,13 +48,23 @@ class _HomePageState extends State<HomePage> {
   DateTime? _selectedDay;
   late bool _docsFilterForTransactions;
   late bool _replyFilterForTransactions;
+  int _transactionsResetToken = 0;
   bool _isSwitchingTab = false;
+  late final AnimationController _refreshAnimController;
+  bool _isRefreshing = false;
+  double _pullDistance = 0.0;
+  static const double _refreshTriggerDistance = 56.0;
 
   void _onTabSelected(int index) {
     if (index == _selectedIndex) return;
     setState(() {
       _isSwitchingTab = true;
       _selectedIndex = index;
+      if (index == 1) {
+        _docsFilterForTransactions = false;
+        _replyFilterForTransactions = false;
+        _transactionsResetToken++;
+      }
     });
     Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted) {
@@ -66,6 +81,86 @@ class _HomePageState extends State<HomePage> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  Future<void> _triggerHomeRefresh() async {
+    if (_isRefreshing) return;
+    _refreshAnimController.repeat();
+    setState(() {
+      _isRefreshing = true;
+      _pullDistance = 0.0;
+    });
+    try {
+      await _handleRefresh();
+    } finally {
+      if (mounted) {
+        _refreshAnimController.stop();
+        _refreshAnimController.reset();
+        setState(() {
+          _isRefreshing = false;
+          _pullDistance = 0.0;
+        });
+      }
+    }
+  }
+
+  void _scheduleSetState(VoidCallback fn) {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(fn);
+      });
+    } else {
+      setState(fn);
+    }
+  }
+
+  void _scheduleTriggerHomeRefresh() {
+    if (!mounted || _isRefreshing) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _triggerHomeRefresh();
+      });
+    } else {
+      _triggerHomeRefresh();
+    }
+  }
+
+  bool _handleHomeScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0 || _isRefreshing) return false;
+
+    if (notification is ScrollUpdateNotification) {
+      final pixels = notification.metrics.pixels;
+      if (pixels < 0) {
+        final nextPull = (-pixels).clamp(0.0, 96.0);
+        if (nextPull != _pullDistance) {
+          _scheduleSetState(() => _pullDistance = nextPull);
+        }
+        if (notification.dragDetails == null &&
+            _pullDistance >= _refreshTriggerDistance) {
+          _scheduleTriggerHomeRefresh();
+        }
+      } else if (_pullDistance > 0 && pixels >= 0) {
+        _scheduleSetState(() => _pullDistance = 0.0);
+      }
+    } else if (notification is OverscrollNotification) {
+      if (notification.overscroll < 0 && notification.metrics.pixels <= 0) {
+        final nextPull = (_pullDistance - notification.overscroll).clamp(0.0, 96.0);
+        if (nextPull != _pullDistance) {
+          _scheduleSetState(() => _pullDistance = nextPull);
+        }
+      }
+    } else if (notification is ScrollEndNotification) {
+      if (_pullDistance >= _refreshTriggerDistance) {
+        _scheduleTriggerHomeRefresh();
+      } else if (_pullDistance > 0) {
+        _scheduleSetState(() => _pullDistance = 0.0);
+      }
+    }
+
+    return false;
   }
 
   List<Map<String, dynamic>> _getEventsForDay(DateTime day) {
@@ -90,6 +185,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _refreshAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
     _selectedIndex = widget.initialIndex;
     _selectedDay = _focusedDay;
     _docsFilterForTransactions = widget.initialDocsFilter;
@@ -102,6 +201,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _refreshAnimController.dispose();
     _companyService.removeListener(_onCompanyServiceUpdate);
     SsmFilingService.instance.removeListener(_onFilingUpdate);
     ComplianceService.instance.removeListener(_onComplianceUpdate);
@@ -547,6 +647,18 @@ class _HomePageState extends State<HomePage> {
                           height: 1.25,
                         ),
                       ),
+                      if (isExpired) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Please renew your secretarial plan to resume service.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF991B1B),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 3),
                       Text(
                         'Valid until: ${comp.formattedSubscriptionExpiry}',
@@ -579,54 +691,24 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Tooltip(
-                  message: infoMessage,
-                  preferBelow: true,
-                  child: InkWell(
-                    onTap: () => _showPlanInfoDialog(context, infoTitle, infoMessage),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.info_outline_rounded,
-                        size: 20,
-                        color: isExpired
-                            ? const Color(0xFFB91C1C)
-                            : (isExpiringSoon ? const Color(0xFFB45309) : const Color(0xFF64748B)),
-                      ),
+                GestureDetector(
+                  onTap: () => _showPlanInfoDialog(context, infoTitle, infoMessage),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.info_outline_rounded,
+                      size: 20,
+                      color: isExpired
+                          ? const Color(0xFFB91C1C)
+                          : (isExpiringSoon ? const Color(0xFFB45309) : const Color(0xFF64748B)),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            if (isExpired)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.notifications_active_outlined, size: 16, color: Color(0xFFDC2626)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Payment reminder: Please renew your secretarial plan to resume service.',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF991B1B),
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else if (isExpiringSoon)
+            if (isExpiringSoon) ...[
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
@@ -651,12 +733,14 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
-              )
-            else
+              ),
+            ] else if (!isExpired) ...[
+              const SizedBox(height: 10),
               Text(
                 'Secretarial compliance & statutory reviews actively covered.',
                 style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF475569)),
               ),
+            ],
           ],
         ),
       ),
@@ -667,6 +751,81 @@ class _HomePageState extends State<HomePage> {
     showDialog(
       context: context,
       builder: (dialogContext) {
+        final screenSize = MediaQuery.sizeOf(dialogContext);
+        final isLandscape = screenSize.width > screenSize.height;
+
+        if (isLandscape) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          color: Color(0xFF062AAE),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 30),
+                        child: SingleChildScrollView(
+                          child: Text(
+                            message,
+                            textAlign: TextAlign.justify,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: const Color(0xFF475569),
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(
+                          'Close',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF062AAE),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
         return AlertDialog(
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -688,6 +847,7 @@ class _HomePageState extends State<HomePage> {
           ),
           content: Text(
             message,
+            textAlign: TextAlign.justify,
             style: GoogleFonts.poppins(
               fontSize: 13,
               color: const Color(0xFF475569),
@@ -711,146 +871,235 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildNotificationBell() {
+    return AnimatedBuilder(
+      animation: NotificationService.instance,
+      builder: (context, _) {
+        final unreadCount = NotificationService.instance.unreadCount;
+        return IconButton(
+          padding: const EdgeInsets.all(10),
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(
+                Icons.notifications_none,
+                color: Colors.black87,
+                size: 28,
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  right: 2,
+                  top: 2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDC2626),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          onPressed: () {
+            if (_selectedCompany == 'Test Enterprise') {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  dismissDirection: DismissDirection.down,
+                  content: Text(
+                    'Notifications are unavailable to view.',
+                    style: GoogleFonts.poppins(color: Colors.white),
+                  ),
+                  backgroundColor: const Color(0xFF062AAE),
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+              return;
+            }
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const NotificationsPage(),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildHomeTopLogo() {
+    final pullProgress = (_pullDistance / _refreshTriggerDistance).clamp(0.0, 1.0);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Center(
+        child: AnimatedBuilder(
+          animation: _refreshAnimController,
+          builder: (context, _) {
+            final eased =
+                Curves.easeInOutCubic.transform(_refreshAnimController.value);
+            final angleY = _isRefreshing
+                ? eased * 2 * math.pi
+                : (pullProgress > 0 ? pullProgress * 0.35 : 0.0);
+            final scale = _isRefreshing
+                ? 0.94 + 0.10 * math.sin(_refreshAnimController.value * math.pi)
+                : 1.0 + 0.08 * pullProgress;
+
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0015)
+                ..rotateY(angleY)
+                ..scaleByDouble(scale, scale, 1.0, 1.0),
+              child: Image.asset(
+                'assets/mysect_logo.png',
+                width: 92,
+                height: 32,
+                fit: BoxFit.contain,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildHomeView() {
     return SafeArea(
       top: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppTopHeader(
-            onNotificationTap: () {
-              if (_selectedCompany == 'Test Enterprise') {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Notifications are unavailable to view.',
-                      style: GoogleFonts.poppins(color: Colors.white),
-                    ),
-                    backgroundColor: Colors.red,
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-                return;
-              }
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationsPage(),
-                ),
-              );
-            },
-          ),
+          const AppTopHeader(),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: _handleRefresh,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _handleHomeScrollNotification,
               child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildHomeTopLogo(),
                     Padding(
                       padding: const EdgeInsets.only(
-                        left: 16.0,
-                        right: 16.0,
-                        top: 2.0,
+                        left: AppTopHeader.horizontalPadding,
+                        right: AppTopHeader.horizontalPadding,
                         bottom: 6.0,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Good Morning,',
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              color: Colors.black,
-                            ),
-                          ),
-                          Theme(
-                            data: Theme.of(context).copyWith(
-                              hoverColor: Colors.transparent,
-                              focusColor: Colors.transparent,
-                              splashColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                            ),
-                            child: PopupMenuButton<String>(
-                              color: Colors.white,
-                              surfaceTintColor: Colors.white,
-                              onSelected: (String newValue) {
-                                setState(() {
-                                  _selectedCompany = newValue;
-                                  _isDropdownOpen = false;
-                                });
-                                _companyService.selectCompanyByName(newValue);
-                              },
-                              onOpened: () {
-                                setState(() {
-                                  _isDropdownOpen = true;
-                                });
-                              },
-                              onCanceled: () {
-                                setState(() {
-                                  _isDropdownOpen = false;
-                                });
-                              },
-                              offset: const Offset(0, 30),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _selectedCompany,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Good Morning,',
                                       style: GoogleFonts.poppins(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16,
                                         color: Colors.black,
                                       ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                  AnimatedRotation(
-                                    turns: _isDropdownOpen ? 0.25 : 0.0,
-                                    duration: const Duration(milliseconds: 200),
-                                    child: const Icon(
-                                      Icons.chevron_right,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              itemBuilder: (BuildContext context) {
-                                return _companies.map((String value) {
-                                  return PopupMenuItem<String>(
-                                    value: value,
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            value,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                              color: value == 'Test Enterprise'
-                                                  ? Colors.grey
-                                                  : Colors.black,
+                                    Theme(
+                                      data: Theme.of(context).copyWith(
+                                        hoverColor: Colors.transparent,
+                                        focusColor: Colors.transparent,
+                                        splashColor: Colors.transparent,
+                                        highlightColor: Colors.transparent,
+                                      ),
+                                      child: PopupMenuButton<String>(
+                                        tooltip: '',
+                                        color: Colors.white,
+                                        surfaceTintColor: Colors.white,
+                                        onSelected: (String newValue) {
+                                          setState(() {
+                                            _selectedCompany = newValue;
+                                            _isDropdownOpen = false;
+                                          });
+                                          _companyService.selectCompanyByName(newValue);
+                                        },
+                                        onOpened: () {
+                                          setState(() {
+                                            _isDropdownOpen = true;
+                                          });
+                                        },
+                                        onCanceled: () {
+                                          setState(() {
+                                            _isDropdownOpen = false;
+                                          });
+                                        },
+                                        offset: const Offset(0, 30),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                _selectedCompany,
+                                                style: GoogleFonts.poppins(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.black,
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                            AnimatedRotation(
+                                              turns: _isDropdownOpen ? 0.25 : 0.0,
+                                              duration: const Duration(milliseconds: 200),
+                                              child: const Icon(
+                                                Icons.chevron_right,
+                                                color: Colors.black,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        if (value == 'Test Enterprise')
-                                          const Icon(
-                                            Icons.lock,
-                                            size: 18,
-                                            color: Colors.grey,
-                                          ),
-                                      ],
+                                        itemBuilder: (BuildContext context) {
+                                          return _companies.map((String value) {
+                                            return PopupMenuItem<String>(
+                                              value: value,
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      value,
+                                                      style: GoogleFonts.poppins(
+                                                        fontSize: 16,
+                                                        fontWeight: FontWeight.w500,
+                                                        color: value == 'Test Enterprise'
+                                                            ? Colors.grey
+                                                            : Colors.black,
+                                                      ),
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  if (value == 'Test Enterprise')
+                                                    const Icon(
+                                                      Icons.lock,
+                                                      size: 18,
+                                                      color: Colors.grey,
+                                                    ),
+                                                ],
+                                              ),
+                                            );
+                                          }).toList();
+                                        },
+                                      ),
                                     ),
-                                  );
-                                }).toList();
-                              },
-                            ),
+                                  ],
+                                ),
+                              ),
+                              _buildNotificationBell(),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Wrap(
@@ -864,14 +1113,6 @@ class _HomePageState extends State<HomePage> {
                                   fontSize: 13,
                                   color: Colors.black87,
                                   fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Container(
-                                width: 4,
-                                height: 4,
-                                decoration: const BoxDecoration(
-                                  color: Colors.grey,
-                                  shape: BoxShape.circle,
                                 ),
                               ),
                               Row(
@@ -1142,18 +1383,13 @@ class _HomePageState extends State<HomePage> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const SubmitSsmFilingPage(
-                                      initialFilingType: 'LHDN Document Stamping',
-                                      initialTitle: 'Official LHDN Document Stamping Service',
-                                      initialDescription:
-                                          'Commercial agreement or share transfer instrument for LHDN digital stamp certificate.',
-                                    ),
+                                    builder: (context) => const LhdnStampingSelectPage(),
                                   ),
                                 );
                               },
                             ),
                         (isCompact) => _buildTaskCard(
-                              number: '1',
+                              number: '${FilesToSubmitPage.pendingSubmissionCount()}',
                               color: const Color(0xFF062AAE),
                               title: 'File That Needs to be Submitted',
                               subtitle: 'Upload files for secretary review',
@@ -1165,7 +1401,7 @@ class _HomePageState extends State<HomePage> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const SubmitSsmFilingPage(),
+                                    builder: (context) => const FilesToSubmitPage(),
                                   ),
                                 );
                               },
@@ -1207,17 +1443,6 @@ class _HomePageState extends State<HomePage> {
                               },
                             ),
                       ]),
-                      const SizedBox(height: 32),
-                      Center(
-                        child: Text(
-                          'NO PENDING TASK',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey.shade400,
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 100),
                     ],
                   ],
@@ -1238,35 +1463,10 @@ class _HomePageState extends State<HomePage> {
         children: [
           _selectedCompany == 'Test Enterprise' && _selectedIndex != 0
               ? SafeArea(
-                  top: false,
+                  top: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppTopHeader(
-                        onNotificationTap: () {
-                          if (_selectedCompany == 'Test Enterprise') {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Notifications are unavailable to view.',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                backgroundColor: Colors.red,
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NotificationsPage(),
-                            ),
-                          );
-                        },
-                      ),
                       Expanded(
                         child: Center(
                           child: Column(
@@ -1304,6 +1504,7 @@ class _HomePageState extends State<HomePage> {
                     TransactionsPage(
                       initialDocumentsNeededFilter: _docsFilterForTransactions,
                       initialReplyNeededFilter: _replyFilterForTransactions,
+                      tabResetToken: _transactionsResetToken,
                     ),
                     const FilesPage(),
                     const ChatPage(),
@@ -1323,7 +1524,7 @@ class _HomePageState extends State<HomePage> {
                       const RepeatingStrokeLogoLoader(
                         width: 90,
                         height: 32,
-                        cycleDuration: Duration(milliseconds: 750),
+                        cycleDuration: const Duration(milliseconds: 1600),
                       ),
                       const SizedBox(height: 6),
                       Text(

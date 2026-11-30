@@ -25,11 +25,29 @@ class CompanyDocumentsFolderPage extends StatefulWidget {
 }
 
 class _CompanyDocumentsFolderPageState
-    extends State<CompanyDocumentsFolderPage> {
+    extends State<CompanyDocumentsFolderPage>
+    with SingleTickerProviderStateMixin {
   final SecretaryDocumentService _docService =
       SecretaryDocumentService.instance;
   final SecretaryComplianceService _compService =
       SecretaryComplianceService.instance;
+  late final AnimationController _syncController;
+  bool _isSyncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+  }
+
+  @override
+  void dispose() {
+    _syncController.dispose();
+    super.dispose();
+  }
 
   String _selectedCategory = 'All';
   String _searchQuery = '';
@@ -191,28 +209,58 @@ class _CompanyDocumentsFolderPageState
                           ),
                         ),
                         const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: () => _showAddFolderSlotDialog(context),
+                          icon: const Icon(Icons.create_new_folder_outlined, size: 16),
+                          label: Text(
+                            'Set Folder File',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF062AAE),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
                         IconButton(
-                          icon: const Icon(
-                            Icons.sync_rounded,
-                            size: 20,
-                            color: Color(0xFF062AAE),
+                          icon: RotationTransition(
+                            turns: _syncController,
+                            child: const Icon(
+                              Icons.sync_rounded,
+                              size: 20,
+                              color: Color(0xFF062AAE),
+                            ),
                           ),
                           tooltip: 'Sync Company Vault',
-                          onPressed: () async {
-                            await _docService.syncFromBackend();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Synced files for ${widget.companyName}',
-                                    style: GoogleFonts.poppins(fontSize: 12),
-                                  ),
-                                  backgroundColor: const Color(0xFF062AAE),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
+                          onPressed: _isSyncing
+                              ? null
+                              : () async {
+                                  setState(() => _isSyncing = true);
+                                  _syncController.repeat();
+                                  try {
+                                    await _docService.syncFromBackend();
+                                    await _docService
+                                        .syncFolderSlotsFromBackend();
+                                  } finally {
+                                    if (mounted) {
+                                      _syncController.stop();
+                                      _syncController.reset();
+                                      setState(() => _isSyncing = false);
+                                    }
+                                  }
+                                },
                         ),
                       ],
                     ),
@@ -438,6 +486,12 @@ class _CompanyDocumentsFolderPageState
                 ),
 
                 const SizedBox(height: 20),
+
+                // Secretary-configured Client Folder Slots
+                _buildFolderSlotsSection(
+                  context,
+                  _docService.folderSlotsForCompany(widget.companyName),
+                ),
 
                 // Upcoming Statutory Return for this company
                 if (companyTasks.isNotEmpty) ...[
@@ -935,5 +989,272 @@ class _CompanyDocumentsFolderPageState
         ),
       ),
     );
+  }
+
+  Widget _buildFolderSlotsSection(
+    BuildContext context,
+    List<FolderDocumentSlot> slots,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'CLIENT FOLDER FILE SLOTS (${slots.length})',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF475569),
+                letterSpacing: 0.6,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _showAddFolderSlotDialog(context),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: Text(
+                'Add Slot',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF062AAE),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (slots.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Text(
+              'No folder slots set yet. Tap "Set Folder File" to add one (e.g. Director Personal Information).',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: const Color(0xFF64748B),
+              ),
+            ),
+          )
+        else
+          ...slots.map(
+            (slot) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      slot.folder,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF062AAE),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          slot.title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        Text(
+                          '${slot.subtitle} • ${slot.uploadedFiles.length} ${slot.uploadedFiles.length == 1 ? 'attachment' : 'attachments'}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Color(0xFFDC2626),
+                    ),
+                    tooltip: 'Remove slot',
+                    onPressed: () => _docService.deleteFolderSlot(slot.id),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Future<void> _showAddFolderSlotDialog(BuildContext context) async {
+    final titleController = TextEditingController();
+    final subtitleController = TextEditingController();
+    final customFolderController = TextEditingController();
+    String selectedFolder = 'Personal';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isCustom = selectedFolder == 'Custom Folder...';
+            return AlertDialog(
+              scrollable: true,
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Text(
+                'Set Client Folder File',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Folder',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedFolder,
+                    items: [
+                      'Accounting',
+                      'Corporate',
+                      'Personal',
+                      'Other',
+                      'Custom Folder...',
+                    ]
+                        .map(
+                          (f) => DropdownMenuItem(
+                            value: f,
+                            child: Text(f, style: GoogleFonts.poppins(fontSize: 13)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => selectedFolder = v);
+                    },
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                  if (isCustom) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: customFolderController,
+                      decoration: InputDecoration(
+                        labelText: 'New Folder Name (e.g. Taxation)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleController,
+                    decoration: InputDecoration(
+                      labelText: 'Title (e.g. Director Personal Information)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: subtitleController,
+                    decoration: InputDecoration(
+                      labelText: 'Description (e.g. NRIC, Passport & Address Proof)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text('Cancel', style: GoogleFonts.poppins()),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final title = titleController.text.trim();
+                    if (title.isEmpty) return;
+                    final folderName = isCustom
+                        ? (customFolderController.text.trim().isEmpty
+                            ? 'Other'
+                            : customFolderController.text.trim())
+                        : selectedFolder;
+                    final subtitle = subtitleController.text.trim().isEmpty
+                        ? 'Supporting Documents • PDF'
+                        : subtitleController.text.trim();
+                    Navigator.pop(dialogContext);
+                    await _docService.addFolderSlot(
+                      folder: folderName,
+                      companyName: widget.companyName,
+                      title: title,
+                      subtitle: subtitle,
+                      requiredActions: 1,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF062AAE),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text('Save', style: GoogleFonts.poppins()),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    titleController.dispose();
+    subtitleController.dispose();
+    customFolderController.dispose();
   }
 }

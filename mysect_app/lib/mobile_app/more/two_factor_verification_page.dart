@@ -150,8 +150,8 @@ class _TwoFactorVerificationPageState extends State<TwoFactorVerificationPage> {
                             size: 20,
                           ),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -231,13 +231,15 @@ class _TwoFactorVerificationPageState extends State<TwoFactorVerificationPage> {
                           if (code.length != 6) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
+                                dismissDirection: DismissDirection.down,
+                                duration: const Duration(seconds: 3),
                                 content: Text(
                                   'Please enter the 6-digit code',
                                   style: GoogleFonts.poppins(
                                     color: Colors.white,
                                   ),
                                 ),
-                                backgroundColor: Colors.red,
+                                backgroundColor: const Color(0xFF062AAE),
                               ),
                             );
                             return;
@@ -253,11 +255,13 @@ class _TwoFactorVerificationPageState extends State<TwoFactorVerificationPage> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text(
                                 'Two-Factor Authentication Enabled',
                                 style: GoogleFonts.poppins(color: Colors.white),
                               ),
-                              backgroundColor: Colors.green,
+                              backgroundColor: const Color(0xFF062AAE),
                             ),
                           );
                         },

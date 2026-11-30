@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../home/home_page.dart';
 import 'active_chat_page.dart';
@@ -26,7 +27,8 @@ class _ResolvedChatsPageState extends State<ResolvedChatsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: buildBodyWithPinnedFab(
+            body: SafeArea(
         top: false,
         child: Column(
           children: [
@@ -37,7 +39,6 @@ class _ResolvedChatsPageState extends State<ResolvedChatsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
                     Row(
                       children: [
                         IconButton(
@@ -47,26 +48,13 @@ class _ResolvedChatsPageState extends State<ResolvedChatsPage> {
                             size: 20,
                           ),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Chats',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
                           'Resolved',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                       ],
                     ),
@@ -132,7 +120,7 @@ class _ResolvedChatsPageState extends State<ResolvedChatsPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
         heroTag: null,
         onPressed: () {
           Navigator.push(
@@ -154,6 +142,7 @@ class _ResolvedChatsPageState extends State<ResolvedChatsPage> {
           size: 28,
         ),
       ),
+          ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,

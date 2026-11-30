@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'two_factor_auth_page.dart';
 import '../authentication/signup_page.dart';
+import '../widgets/app_top_header.dart';
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -90,8 +91,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text('Password changed successfully!', style: GoogleFonts.poppins()),
-                              backgroundColor: Colors.green,
+                              backgroundColor: const Color(0xFF062AAE),
                             ),
                           );
                         },
@@ -129,12 +132,13 @@ class _SettingsPageState extends State<SettingsPage> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        dismissDirection: DismissDirection.down,
         content: Text(
           'Passcode protection ${_passcodeEnabled ? 'enabled' : 'disabled'}',
           style: GoogleFonts.poppins(),
         ),
-        backgroundColor: Colors.blue.shade700,
-        duration: const Duration(seconds: 1),
+        backgroundColor: const Color(0xFF062AAE),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -245,11 +249,14 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            const SizedBox(height: 16),
+            const AppTopHeader(),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -258,22 +265,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       color: Colors.black,
                     ),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     'Settings',
-                    style: GoogleFonts.poppins(
-                      color: Colors.black,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTopHeader.pageTitleStyle(),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTopHeader.titleBottomSpacing),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),

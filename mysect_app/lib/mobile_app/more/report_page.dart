@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import '../home/home_page.dart';
+import '../files/add_file_menu.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import '../widgets/app_top_header.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,15 +44,16 @@ class _ReportPageState extends State<ReportPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: buildBodyWithPinnedFab(
+            body: SafeArea(
         top: false,
         child: Column(
           children: [
             const AppTopHeader(),
-
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -62,17 +65,13 @@ class _ReportPageState extends State<ReportPage> {
                           color: Colors.black,
                         ),
                         onPressed: () => Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                       ),
                       const SizedBox(width: 16),
                       Text(
                         'Report',
-                        style: GoogleFonts.poppins(
-                          color: Colors.black,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTopHeader.pageTitleStyle(),
                       ),
                     ],
                   ),
@@ -203,20 +202,25 @@ class _ReportPageState extends State<ReportPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
         heroTag: null,
         onPressed: () async {
           PlatformFile? result = await FilePicker.pickFile();
           if (result != null && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Uploaded ${result.name}',
-                  style: GoogleFonts.poppins(),
+            final customTitle = await promptForFileTitle(context, result.name);
+            if (customTitle != null && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  dismissDirection: DismissDirection.down,
+                  duration: const Duration(seconds: 3),
+                  content: Text(
+                    'Uploaded $customTitle',
+                    style: GoogleFonts.poppins(),
+                  ),
+                  backgroundColor: const Color(0xFF062AAE),
                 ),
-                backgroundColor: const Color(0xFF062AAE),
-              ),
-            );
+              );
+            }
           }
         },
         backgroundColor: const Color(0xFF062AAE),
@@ -227,6 +231,7 @@ class _ReportPageState extends State<ReportPage> {
           size: 28,
         ),
       ),
+          ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,

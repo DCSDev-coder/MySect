@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import '../home/home_page.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -133,7 +134,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
     );
 
     Widget container = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(seconds: 3),
       height: 36,
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -329,8 +330,10 @@ class _InvoicesPageState extends State<InvoicesPage> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
+                backgroundColor: const Color(0xFF062AAE),
+                dismissDirection: DismissDirection.down,
                 content: Text('Invoice $invoiceNo deleted'),
-                duration: const Duration(seconds: 2),
+                duration: const Duration(seconds: 3),
               ),
             );
           },
@@ -439,15 +442,16 @@ class _InvoicesPageState extends State<InvoicesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: buildBodyWithPinnedFab(
+            body: SafeArea(
         top: false,
         child: Column(
           children: [
             const AppTopHeader(),
-
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -462,11 +466,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
                       const SizedBox(width: 16),
                       Text(
                         'Invoices',
-                        style: GoogleFonts.poppins(
-                          color: Colors.black,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTopHeader.pageTitleStyle(),
                       ),
                     ],
                   ),
@@ -503,6 +503,8 @@ class _InvoicesPageState extends State<InvoicesPage> {
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            dismissDirection: DismissDirection.down,
+                            duration: const Duration(seconds: 3),
                             content: Text(
                               'Manage $value coming soon',
                               style: GoogleFonts.poppins(),
@@ -651,7 +653,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
         onPressed: () {
           Navigator.push(
             context,
@@ -663,6 +665,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
         shape: const CircleBorder(),
         child: const Icon(Icons.receipt_long, color: Colors.white, size: 32),
       ),
+          ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,

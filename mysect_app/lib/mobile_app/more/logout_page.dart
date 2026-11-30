@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../authentication/login_page.dart';
+import '../widgets/app_top_header.dart';
 
 class LogoutPage extends StatefulWidget {
   const LogoutPage({super.key});
@@ -15,16 +16,18 @@ class _LogoutPageState extends State<LogoutPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
+            const AppTopHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTopHeader.horizontalPadding,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 16),
-
                     Row(
                       children: [
                         IconButton(
@@ -33,17 +36,13 @@ class _LogoutPageState extends State<LogoutPage> {
                             color: Colors.black,
                           ),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 16),
                         Text(
                           'Log out',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                       ],
                     ),

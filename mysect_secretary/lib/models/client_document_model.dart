@@ -232,3 +232,50 @@ class ClientDocument {
         'auditTrail': auditTrail.map((a) => a.toJson()).toList(),
       };
 }
+
+
+class FolderDocumentSlot {
+  final String id;
+  final String folder;
+  final String companyName;
+  final String title;
+  final String subtitle;
+  final int requiredActions;
+  final List<String> uploadedFiles;
+  final String createdBy;
+
+  FolderDocumentSlot({
+    required this.id,
+    required this.folder,
+    required this.companyName,
+    required this.title,
+    required this.subtitle,
+    required this.requiredActions,
+    List<String>? uploadedFiles,
+    this.createdBy = 'Lim Mei Ling (MIA CA 48192)',
+  }) : uploadedFiles = uploadedFiles ?? [];
+
+  factory FolderDocumentSlot.fromJson(Map<String, dynamic> json) {
+    return FolderDocumentSlot(
+      id: json['id'] ?? '',
+      folder: json['folder'] ?? 'Personal',
+      companyName: json['companyName'] ?? '',
+      title: json['title'] ?? '',
+      subtitle: json['subtitle'] ?? '',
+      requiredActions: (json['requiredActions'] as num?)?.toInt() ?? 1,
+      uploadedFiles: List<String>.from(json['uploadedFiles'] ?? []),
+      createdBy: json['createdBy'] ?? 'Lim Mei Ling (MIA CA 48192)',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'folder': folder,
+    'companyName': companyName,
+    'title': title,
+    'subtitle': subtitle,
+    'requiredActions': requiredActions,
+    'uploadedFiles': uploadedFiles,
+    'createdBy': createdBy,
+  };
+}

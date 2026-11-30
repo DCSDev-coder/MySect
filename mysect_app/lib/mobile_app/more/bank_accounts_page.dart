@@ -31,10 +31,10 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         child: Column(
           children: [
             const AppTopHeader(),
-
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -46,17 +46,13 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                           color: Colors.black,
                         ),
                         onPressed: () => Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                       ),
                       const SizedBox(width: 16),
                       Text(
                         'Bank accounts',
-                        style: GoogleFonts.poppins(
-                          color: Colors.black,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTopHeader.pageTitleStyle(),
                       ),
                     ],
                   ),
@@ -116,13 +112,13 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                                 Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
+                                    dismissDirection: DismissDirection.down,
+                                    duration: const Duration(seconds: 3),
                                     content: Text(
                                       'Bank account added!',
                                       style: GoogleFonts.poppins(),
                                     ),
-                                    backgroundColor: const Color(
-                                      0xFF062AAE,
-                                    ),
+                                    backgroundColor: const Color(0xFF062AAE),
                                   ),
                                 );
                               },

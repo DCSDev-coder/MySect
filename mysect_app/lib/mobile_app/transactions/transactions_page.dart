@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pinned_fab_body.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/ssm_filing_model.dart';
 import '../services/ssm_filing_service.dart';
@@ -9,11 +10,13 @@ import '../widgets/app_top_header.dart';
 class TransactionsPage extends StatefulWidget {
   final bool initialDocumentsNeededFilter;
   final bool initialReplyNeededFilter;
+  final int tabResetToken;
 
   const TransactionsPage({
     super.key,
     this.initialDocumentsNeededFilter = false,
     this.initialReplyNeededFilter = false,
+    this.tabResetToken = 0,
   });
 
   @override
@@ -35,13 +38,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _selectedStatusFilter = SsmFilingStatus.secretaryReplied;
     } else if (widget.initialDocumentsNeededFilter) {
       _selectedStatusFilter = SsmFilingStatus.waitingSecretaryReview;
+    } else {
+      _selectedStatusFilter = null;
     }
   }
 
   @override
   void didUpdateWidget(TransactionsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialDocumentsNeededFilter != oldWidget.initialDocumentsNeededFilter ||
+    if (widget.tabResetToken != oldWidget.tabResetToken ||
+        widget.initialDocumentsNeededFilter != oldWidget.initialDocumentsNeededFilter ||
         widget.initialReplyNeededFilter != oldWidget.initialReplyNeededFilter) {
       _applyInitialFilters();
     }
@@ -76,7 +82,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8FAFC),
-          body: SafeArea(
+          body: buildBodyWithPinnedFab(
+            body: SafeArea(
             top: false,
             child: Column(
               children: [
@@ -90,7 +97,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       setState(() {});
                     },
                     child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 8.0),
                       children: [
                         // Page Title
                         Column(
@@ -98,11 +106,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           children: [
                             Text(
                               'Submissions',
-                              style: GoogleFonts.poppins(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
+                              style: AppTopHeader.pageTitleStyle(),
                             ),
                             Text(
                               'Track submitted files & secretary replies',
@@ -113,7 +117,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppTopHeader.titleBottomSpacing),
 
                         // Search Bar
                         Container(
@@ -239,7 +243,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               ],
             ),
           ),
-          floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
             heroTag: 'submissions_fab',
             onPressed: () {
               Navigator.push(
@@ -253,6 +257,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             shape: const CircleBorder(),
             child: const Icon(Icons.upload_file_rounded, color: Colors.white, size: 28),
           ),
+          ),
         );
       },
     );
@@ -299,8 +304,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: hasSecretaryQuery ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0),
-          width: hasSecretaryQuery ? 1.5 : 1,
+          color: const Color(0xFFE2E8F0),
         ),
         boxShadow: [
           BoxShadow(

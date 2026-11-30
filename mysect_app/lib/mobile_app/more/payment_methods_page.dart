@@ -140,6 +140,8 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
+                              dismissDirection: DismissDirection.down,
+                              duration: const Duration(seconds: 3),
                               content: Text('Bank transfer added', style: GoogleFonts.poppins()),
                               backgroundColor: const Color(0xFF062AAE),
                             ),
@@ -263,6 +265,8 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
                               Navigator.pop(context);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
+                                  dismissDirection: DismissDirection.down,
+                                  duration: const Duration(seconds: 3),
                                   content: Text('Online payment added', style: GoogleFonts.poppins()),
                                   backgroundColor: const Color(0xFF062AAE),
                                 ),
@@ -308,27 +312,24 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
             
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTopHeader.horizontalPadding,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
                     Row(
                       children: [
                         IconButton(
                           icon: const Icon(Icons.arrow_back, color: Colors.black),
                           onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         ),
                         const SizedBox(width: 16),
                         Text(
                           'Payment Methods',
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTopHeader.pageTitleStyle(),
                         ),
                       ],
                     ),

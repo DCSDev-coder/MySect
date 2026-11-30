@@ -35,31 +35,27 @@ class _AdvisoryCallsPageState extends State<AdvisoryCallsPage> {
         child: Column(
           children: [
             const AppTopHeader(),
-
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTopHeader.horizontalPadding,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.black),
                     onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(10),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     'Advisory Calls',
-                    style: GoogleFonts.poppins(
-                      color: Colors.black,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTopHeader.pageTitleStyle(),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTopHeader.titleBottomSpacing),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -182,7 +178,7 @@ class _AdvisoryCallsPageState extends State<AdvisoryCallsPage> {
                             alignment: _selectedTab == 'Upcoming'
                                 ? Alignment.centerLeft
                                 : Alignment.centerRight,
-                            duration: const Duration(milliseconds: 250),
+                            duration: const Duration(seconds: 3),
                             curve: Curves.easeInOut,
                             child: FractionallySizedBox(
                               widthFactor: 1 / 2,
