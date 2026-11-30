@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import '../../models/client_document_model.dart';
 import '../../services/secretary_compliance_service.dart';
 import '../../services/secretary_document_service.dart';
-import '../../models/secretary_subscription_model.dart';
 import '../review_queue/document_review_detail_page.dart';
 
 class CompanyDocumentsFolderPage extends StatefulWidget {
@@ -99,18 +98,6 @@ class _CompanyDocumentsFolderPageState
         final allCompanyDocs = _docService.documents
             .where((d) => d.companyName == widget.companyName)
             .toList();
-        final billingCo = _docService.billingCompanies.firstWhere(
-          (c) => c.name.toLowerCase().trim() == widget.companyName.toLowerCase().trim(),
-          orElse: () => SsmBillingCompany(
-            id: '',
-            name: widget.companyName,
-            registrationNo: '',
-            entityType: 'Sdn. Bhd.',
-            onboardedDate: '15 Jan 2024',
-            nextFilingDate: '30 Jun 2026',
-            isPaidForMonth: true,
-          ),
-        );
 
         final ssmNo = allCompanyDocs.isNotEmpty
             ? allCompanyDocs.first.companySsmNo
@@ -227,31 +214,6 @@ class _CompanyDocumentsFolderPageState
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: () => _showAddFolderSlotDialog(context),
-                          icon: const Icon(Icons.create_new_folder_outlined, size: 16),
-                          label: Text(
-                            'Set Folder File',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF062AAE),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
                         const SizedBox(width: 4),
                         IconButton(
                           icon: RotationTransition(
@@ -363,102 +325,6 @@ class _CompanyDocumentsFolderPageState
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFA7F3D0)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.verified_rounded, size: 12, color: Color(0xFF059669)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'SSM ACTIVE REGISTRY',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF047857),
-                                          letterSpacing: 0.3,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.cloud_done_rounded, size: 12, color: Color(0xFF64748B)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Secure Encrypted Repository',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w500,
-                                          color: const Color(0xFF475569),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: billingCo.isPaidForMonth
-                                        ? const Color(0xFFECFDF5)
-                                        : const Color(0xFFFFFBEB),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: billingCo.isPaidForMonth
-                                          ? const Color(0xFFA7F3D0)
-                                          : const Color(0xFFFDE68A),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        billingCo.isPaidForMonth
-                                            ? Icons.check_circle_rounded
-                                            : Icons.warning_amber_rounded,
-                                        size: 11,
-                                        color: billingCo.isPaidForMonth
-                                            ? const Color(0xFF059669)
-                                            : const Color(0xFFD97706),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        billingCo.isPaidForMonth
-                                            ? 'May Plan: Paid (RM 50)'
-                                            : 'May Plan: RM 50 Due',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: billingCo.isPaidForMonth
-                                              ? const Color(0xFF065F46)
-                                              : const Color(0xFF92400E),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
                           ],
                         ),
                       ),
@@ -504,13 +370,7 @@ class _CompanyDocumentsFolderPageState
                   ),
                 ),
 
-                const SizedBox(height: 20),
-
-                // Secretary-configured Client Folder Slots
-                _buildFolderSlotsSection(
-                  context,
-                  _docService.folderSlotsForCompany(widget.companyName),
-                ),
+                const SizedBox(height: 16),
 
                 // Upcoming Statutory Return for this company
                 if (companyTasks.isNotEmpty) ...[
@@ -676,19 +536,29 @@ class _CompanyDocumentsFolderPageState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Folder Documents (${filteredDocs.length})',
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
+                    Expanded(
+                      child: Text(
+                        'Folder Documents (${filteredDocs.length})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     TextButton.icon(
                       onPressed: () => _showIssueDocumentDialog(ssmNo),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       icon: const Icon(Icons.upload_file_rounded, size: 16),
                       label: Text(
-                        'Issue / Upload File',
+                        'Upload File',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1020,10 +890,23 @@ class _CompanyDocumentsFolderPageState
                       ],
                     ),
                     PopupMenuButton<String>(
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
                       icon: const Icon(Icons.more_vert_rounded,
                           size: 18, color: Color(0xFF64748B)),
                       onSelected: (action) {
-                        if (action == 'move') {
+                        if (action == 'view') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  DocumentReviewDetailPage(document: doc),
+                            ),
+                          );
+                        } else if (action == 'reply') {
+                          _showQuickReplyDialog(doc);
+                        } else if (action == 'move') {
                           _showMoveFolderDialog(doc);
                         } else if (action == 'rename') {
                           _showRenameDocumentDialog(doc);
@@ -1032,6 +915,19 @@ class _CompanyDocumentsFolderPageState
                         }
                       },
                       itemBuilder: (ctx) => [
+                        PopupMenuItem(
+                          value: 'view',
+                          child: Text('View & Review Document',
+                              style: GoogleFonts.poppins(fontSize: 12.5)),
+                        ),
+                        PopupMenuItem(
+                          value: 'reply',
+                          child: Text('Reply / Report Issue',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  color: const Color(0xFF062AAE),
+                                  fontWeight: FontWeight.w600)),
+                        ),
                         PopupMenuItem(
                           value: 'move',
                           child: Text('Move to Folder',
@@ -1056,6 +952,117 @@ class _CompanyDocumentsFolderPageState
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showQuickReplyDialog(ClientDocument doc) {
+    final msgCtrl = TextEditingController();
+    DocumentReviewStatus selectedDecision =
+        DocumentReviewStatus.moreDetailsNeeded;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Reply on ${doc.title}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<DocumentReviewStatus>(
+                  initialValue: selectedDecision,
+                  decoration: InputDecoration(
+                    labelText: 'Action',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: DocumentReviewStatus.moreDetailsNeeded,
+                      child: Text('Request Details / Reply',
+                          style: GoogleFonts.poppins(fontSize: 13)),
+                    ),
+                    DropdownMenuItem(
+                      value: DocumentReviewStatus.rejected,
+                      child: Text('Reject & Request Replacement',
+                          style: GoogleFonts.poppins(fontSize: 13)),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      setDialogState(() => selectedDecision = v);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: msgCtrl,
+                  maxLines: 3,
+                  autofocus: true,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Reply / Issue Details to Client',
+                    hintText: 'Explain what is missing or needs correction...',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final msg = msgCtrl.text.trim();
+                if (msg.isEmpty) return;
+                Navigator.pop(ctx);
+                await _docService.reviewDocument(
+                  doc.id,
+                  selectedDecision,
+                  requestedDetails:
+                      selectedDecision == DocumentReviewStatus.moreDetailsNeeded
+                          ? msg
+                          : null,
+                  rejectionReason:
+                      selectedDecision == DocumentReviewStatus.rejected
+                          ? msg
+                          : null,
+                );
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Reply sent to client for ${doc.title}.',
+                        style: GoogleFonts.poppins(fontSize: 12),
+                      ),
+                      backgroundColor: const Color(0xFF062AAE),
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Send Reply', style: GoogleFonts.poppins()),
+            ),
+          ],
         ),
       ),
     );
@@ -1296,272 +1303,5 @@ class _CompanyDocumentsFolderPageState
         ],
       ),
     );
-  }
-
-  Widget _buildFolderSlotsSection(
-    BuildContext context,
-    List<FolderDocumentSlot> slots,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'CLIENT FOLDER FILE SLOTS (${slots.length})',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF475569),
-                letterSpacing: 0.6,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => _showAddFolderSlotDialog(context),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: Text(
-                'Add Slot',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF062AAE),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (slots.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Text(
-              'No folder slots set yet. Tap "Set Folder File" to add one (e.g. Director Personal Information).',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: const Color(0xFF64748B),
-              ),
-            ),
-          )
-        else
-          ...slots.map(
-            (slot) => Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      slot.folder,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF062AAE),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          slot.title,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
-                          ),
-                        ),
-                        Text(
-                          '${slot.subtitle} • ${slot.uploadedFiles.length} ${slot.uploadedFiles.length == 1 ? 'attachment' : 'attachments'}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: Color(0xFFDC2626),
-                    ),
-                    tooltip: 'Remove slot',
-                    onPressed: () => _docService.deleteFolderSlot(slot.id),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Future<void> _showAddFolderSlotDialog(BuildContext context) async {
-    final titleController = TextEditingController();
-    final subtitleController = TextEditingController();
-    final customFolderController = TextEditingController();
-    String selectedFolder = 'Personal';
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final isCustom = selectedFolder == 'Custom Folder...';
-            return AlertDialog(
-              scrollable: true,
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: Text(
-                'Set Client Folder File',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Folder',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedFolder,
-                    items: [
-                      'Accounting',
-                      'Corporate',
-                      'Personal',
-                      'Other',
-                      'Custom Folder...',
-                    ]
-                        .map(
-                          (f) => DropdownMenuItem(
-                            value: f,
-                            child: Text(f, style: GoogleFonts.poppins(fontSize: 13)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedFolder = v);
-                    },
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                    ),
-                  ),
-                  if (isCustom) ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: customFolderController,
-                      decoration: InputDecoration(
-                        labelText: 'New Folder Name (e.g. Taxation)',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: titleController,
-                    decoration: InputDecoration(
-                      labelText: 'Title (e.g. Director Personal Information)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: subtitleController,
-                    decoration: InputDecoration(
-                      labelText: 'Description (e.g. NRIC, Passport & Address Proof)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text('Cancel', style: GoogleFonts.poppins()),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final title = titleController.text.trim();
-                    if (title.isEmpty) return;
-                    final folderName = isCustom
-                        ? (customFolderController.text.trim().isEmpty
-                            ? 'Other'
-                            : customFolderController.text.trim())
-                        : selectedFolder;
-                    final subtitle = subtitleController.text.trim().isEmpty
-                        ? 'Supporting Documents • PDF'
-                        : subtitleController.text.trim();
-                    Navigator.pop(dialogContext);
-                    await _docService.addFolderSlot(
-                      folder: folderName,
-                      companyName: widget.companyName,
-                      title: title,
-                      subtitle: subtitle,
-                      requiredActions: 1,
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF062AAE),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text('Save', style: GoogleFonts.poppins()),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    titleController.dispose();
-    subtitleController.dispose();
-    customFolderController.dispose();
   }
 }

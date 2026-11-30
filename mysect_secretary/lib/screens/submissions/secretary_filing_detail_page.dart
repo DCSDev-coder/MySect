@@ -342,6 +342,93 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
 
         final isDesktop = MediaQuery.of(context).size.width >= 850;
 
+        if (widget.chatFirst) {
+          return Scaffold(
+            backgroundColor: Colors.white,
+            body: SafeArea(
+              top: true,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back, color: Colors.black),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                filing.title,
+                                style: GoogleFonts.poppins(
+                                  color: Colors.black,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF10B981),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      '${filing.companyName} • ${filing.referenceNo}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: filing.messages.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No messages yet. Say hello to start the conversation.',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: filing.messages.length,
+                            itemBuilder: (context, index) =>
+                                _buildMySectChatBubble(filing.messages[index]),
+                          ),
+                  ),
+                  _buildMySectMessageInput(filing),
+                ],
+              ),
+            ),
+          );
+        }
+
         return Scaffold(
           backgroundColor: const Color(0xFFF8FAFC),
           body: SafeArea(
@@ -481,6 +568,179 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
               _buildTimelineCard(filing),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMySectChatBubble(SsmMessage message) {
+    final isMe = message.isFromSecretary;
+    final maxBubbleWidth = MediaQuery.of(context).size.width * 0.78;
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isMe ? const Color(0xFF062AAE) : Colors.grey[200],
+          borderRadius: BorderRadius.circular(16).copyWith(
+            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(16),
+            bottomLeft: isMe ? const Radius.circular(16) : const Radius.circular(0),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment:
+              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            if (message.attachments.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(bottom: message.text.isNotEmpty ? 6 : 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.insert_drive_file,
+                      color: isMe ? Colors.white : Colors.black,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        message.attachments.first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: isMe ? Colors.white : Colors.black,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (message.text.isNotEmpty)
+              Text(
+                message.text,
+                style: GoogleFonts.poppins(
+                  color: isMe ? Colors.white : Colors.black,
+                  fontSize: 14,
+                ),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              message.time,
+              style: GoogleFonts.poppins(
+                color: isMe ? Colors.white70 : Colors.black54,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMySectMessageInput(SsmFiling filing) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            offset: const Offset(0, -2),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_pendingAttachments.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.insert_drive_file_rounded,
+                      size: 16,
+                      color: Color(0xFF062AAE),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _pendingAttachments.join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF062AAE),
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => setState(() => _pendingAttachments.clear()),
+                      child: const Icon(Icons.close,
+                          size: 16, color: Color(0xFF062AAE)),
+                    ),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.attach_file, color: Colors.grey),
+                    onPressed: () =>
+                        _showAddAttachmentDialog(filing, attachToMessage: true),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _replyController,
+                      onSubmitted: (_) => _sendReply(filing),
+                      decoration: InputDecoration(
+                        hintText: _pendingAttachments.isNotEmpty
+                            ? 'Add a message about this file...'
+                            : 'Type a message...',
+                        hintStyle: GoogleFonts.poppins(color: Colors.grey),
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: _isSending ? null : () => _sendReply(filing),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF062AAE),
+                        shape: BoxShape.circle,
+                      ),
+                      child:
+                          const Icon(Icons.send, color: Colors.white, size: 20),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
