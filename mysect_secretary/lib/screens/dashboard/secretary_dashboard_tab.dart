@@ -156,7 +156,7 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
                                 border: Border.all(color: const Color(0xFF34D399).withValues(alpha: 0.4)),
                               ),
                               child: Text(
-                                '${companies.length} Active Entities',
+                                '${companies.length} Active ${companies.length == 1 ? 'Company' : 'Companies'}',
                                 style: GoogleFonts.poppins(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.bold,

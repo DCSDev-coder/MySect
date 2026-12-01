@@ -2056,7 +2056,7 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            '$count Active Entities × RM 50.00 = RM ${total.toStringAsFixed(2)} / month',
+            '$count Active ${count == 1 ? 'Company' : 'Companies'} × RM 50.00 = RM ${total.toStringAsFixed(2)} / month',
             style: GoogleFonts.poppins(
               fontSize: 12.5,
               fontWeight: FontWeight.bold,
