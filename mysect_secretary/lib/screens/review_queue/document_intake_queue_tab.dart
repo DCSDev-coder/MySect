@@ -22,7 +22,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
 
   String _searchQuery = '';
   bool _showScrollToTop = false;
-  int _activeSegment = 0; // 0 = Documents, 1 = SSM Filings & Tasks
+  int _activeSegment = 0; // 0 = SSM Filings & Tasks, 1 = Documents
   String _taskFilter = 'All'; // All, Stamping, Signature, Review, Queries
 
   String get _secretaryName {
@@ -121,7 +121,17 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                   tooltip: 'Scroll to top',
                   child: const Icon(Icons.arrow_upward_rounded, size: 20),
                 )
-              : null,
+              : (_activeSegment == 0
+                  ? FloatingActionButton(
+                      heroTag: 'review_queue_send_task',
+                      onPressed: _showSendTaskDialog,
+                      backgroundColor: const Color(0xFF062AAE),
+                      foregroundColor: Colors.white,
+                      elevation: 3,
+                      tooltip: 'Send Task',
+                      child: const Icon(Icons.send_rounded, size: 22),
+                    )
+                  : null),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isDesktop = constraints.maxWidth >= 768;
@@ -161,7 +171,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                       ),
                     ),
 
-                    // Segmented Switcher: Documents vs SSM Filings & Tasks
+                    // Segmented Switcher: SSM Filings & Tasks vs Documents
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -172,7 +182,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                                 showCheckmark: false,
                                 label: Center(
                                   child: Text(
-                                    'Documents (${allDocs.length})',
+                                    'SSM Tasks (${allFilings.length})',
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -195,7 +205,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                                 showCheckmark: false,
                                 label: Center(
                                   child: Text(
-                                    'SSM Tasks (${allFilings.length})',
+                                    'Documents (${allDocs.length})',
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -217,7 +227,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                       ),
                     ),
 
-                    if (_activeSegment == 1) ...[
+                    if (_activeSegment == 0) ...[
                       SliverToBoxAdapter(
                         child: _buildSsmTasksToolbar(),
                       ),
@@ -285,63 +295,36 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
   Widget _buildSsmTasksToolbar() {
     const filters = ['All', 'Stamping', 'Signature', 'Review', 'Queries'];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: [
-            ElevatedButton.icon(
-              onPressed: _showSendTaskDialog,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF062AAE),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.add_task_rounded, size: 15),
-              label: Text(
-                'Send Task',
-                style: GoogleFonts.poppins(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ...filters.map((label) {
-              final selected = _taskFilter == label;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(
-                    label,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color:
-                          selected ? Colors.white : const Color(0xFF475569),
-                    ),
+          children: filters.map((label) {
+            final selected = _taskFilter == label;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                showCheckmark: false,
+                label: Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : const Color(0xFF475569),
                   ),
-                  selected: selected,
-                  selectedColor: const Color(0xFF062AAE),
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  side: BorderSide(
-                    color: selected
-                        ? const Color(0xFF062AAE)
-                        : const Color(0xFFE2E8F0),
-                  ),
-                  onSelected: (_) => setState(() => _taskFilter = label),
                 ),
-              );
-            }),
-          ],
+                selected: selected,
+                selectedColor: const Color(0xFF062AAE),
+                backgroundColor: const Color(0xFFF8FAFC),
+                side: BorderSide(
+                  color: selected
+                      ? const Color(0xFF062AAE)
+                      : const Color(0xFFE2E8F0),
+                ),
+                onSelected: (_) => setState(() => _taskFilter = label),
+              ),
+            );
+          }).toList(),
         ),
       ),
     );
@@ -519,152 +502,6 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
         ),
         backgroundColor: const Color(0xFF062AAE),
         behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _showAskDetailsDialog(SsmFiling filing) {
-    final detailsCtrl = TextEditingController();
-    String selectedDeadline = filing.deadline;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(
-            'Ask Client for More Details',
-            style:
-                GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${filing.companyName} • ${filing.referenceNo}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11.5,
-                    color: const Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: detailsCtrl,
-                  maxLines: 3,
-                  autofocus: true,
-                  style: GoogleFonts.poppins(fontSize: 13),
-                  decoration: InputDecoration(
-                    labelText: 'Details / Documents Needed',
-                    hintText:
-                        'e.g. Please upload signed Form 48A and NRIC copy.',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () async {
-                    final parsed = DateTime.tryParse(selectedDeadline);
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate:
-                          parsed ?? DateTime.now().add(const Duration(days: 7)),
-                      firstDate: DateTime(2024),
-                      lastDate: DateTime(2032),
-                    );
-                    if (picked != null) {
-                      setDialogState(() {
-                        selectedDeadline =
-                            DateFormat('yyyy-MM-dd').format(picked);
-                      });
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.event_rounded,
-                            size: 18, color: Color(0xFF062AAE)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Response Deadline: $selectedDeadline',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          'Change',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF062AAE),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.poppins()),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final text = detailsCtrl.text.trim();
-                if (text.isEmpty) return;
-                Navigator.pop(ctx);
-                if (selectedDeadline != filing.deadline) {
-                  await SecretaryFilingService.instance.updateFilingDeadline(
-                    filingId: filing.id,
-                    deadline: selectedDeadline,
-                  );
-                }
-                await SecretaryFilingService.instance.sendSecretaryReply(
-                  filingId: filing.id,
-                  messageText: text,
-                  secretaryName: _secretaryName,
-                );
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Clarification request sent to ${filing.companyName}',
-                      style: GoogleFonts.poppins(fontSize: 12),
-                    ),
-                    backgroundColor: const Color(0xFF062AAE),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF062AAE),
-                foregroundColor: Colors.white,
-              ),
-              child: Text('Send Request', style: GoogleFonts.poppins()),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -895,28 +732,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     );
   }
 
-  Future<void> _sendDeadlineReminder(SsmFiling filing) async {
-    await SecretaryFilingService.instance.sendSecretaryReply(
-      filingId: filing.id,
-      messageText:
-          'SSM Deadline Reminder: Please complete "${filing.title}" (${filing.referenceNo}) by ${filing.deadline}.',
-      secretaryName: _secretaryName,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Deadline reminder sent to ${filing.companyName} (Due ${filing.deadline})',
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
-        backgroundColor: const Color(0xFF062AAE),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   Widget _buildFilingTaskCard(SsmFiling filing) {
-    final isSignature = filing.status == SsmFilingStatus.waitingClientApproval;
     final parsedDue = DateTime.tryParse(filing.deadline);
     final isOpen = filing.status != SsmFilingStatus.completed &&
         filing.status != SsmFilingStatus.lodgedToSsm;
@@ -925,32 +741,35 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     final isDueSoon =
         isOpen && daysUntilDue != null && daysUntilDue >= 0 && daysUntilDue <= 7;
 
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                SecretaryFilingDetailPage(filingId: filing.id),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    SecretaryFilingDetailPage(filingId: filing.id),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          hoverColor: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
                   padding:
@@ -968,40 +787,6 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                     ),
                   ),
                 ),
-                if (filing.hasStamping)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F3FF),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'LHDN Stamping',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF7C3AED),
-                      ),
-                    ),
-                  ),
-                if (isSignature)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Signature Needed',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1D4ED8),
-                      ),
-                    ),
-                  ),
                 if (isOverdue)
                   Container(
                     padding:
@@ -1036,17 +821,18 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                       ),
                     ),
                   ),
-                Text(
-                  filing.referenceNo,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF062AAE),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            Text(
+              filing.referenceNo,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF062AAE),
+              ),
+            ),
+            const SizedBox(height: 2),
             Text(
               filing.title,
               style: GoogleFonts.poppins(
@@ -1055,7 +841,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                 color: const Color(0xFF0F172A),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
@@ -1104,58 +890,9 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _showAskDetailsDialog(filing),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF062AAE),
-                    side: const BorderSide(color: Color(0xFFBFDBFE)),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  icon: const Icon(Icons.help_outline_rounded, size: 14),
-                  label: Text(
-                    'Ask Details',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () => _sendDeadlineReminder(filing),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFD97706),
-                    side: const BorderSide(color: Color(0xFFFDE68A)),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  icon:
-                      const Icon(Icons.notifications_active_outlined, size: 14),
-                  label: Text(
-                    'Remind',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -47,6 +47,172 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
     return '${p.name} (${p.licenseNo.split(' /').first})';
   }
 
+  Future<void> _sendDeadlineReminder(SsmFiling filing) async {
+    await SecretaryFilingService.instance.sendSecretaryReply(
+      filingId: filing.id,
+      messageText:
+          'SSM Deadline Reminder: Please complete "${filing.title}" (${filing.referenceNo}) by ${filing.deadline}.',
+      secretaryName: _secretaryName,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Deadline reminder sent to ${filing.companyName} (Due ${filing.deadline})',
+          style: GoogleFonts.poppins(fontSize: 12),
+        ),
+        backgroundColor: const Color(0xFF062AAE),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _showAskDetailsDialog(SsmFiling filing) {
+    final detailsCtrl = TextEditingController();
+    String selectedDeadline = filing.deadline;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            'Ask Client for More Details',
+            style:
+                GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${filing.companyName} • ${filing.referenceNo}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    color: const Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: detailsCtrl,
+                  maxLines: 3,
+                  autofocus: true,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Details / Documents Needed',
+                    hintText:
+                        'e.g. Please upload signed Form 48A and NRIC copy.',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final parsed = DateTime.tryParse(selectedDeadline);
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate:
+                          parsed ?? DateTime.now().add(const Duration(days: 7)),
+                      firstDate: DateTime(2024),
+                      lastDate: DateTime(2032),
+                    );
+                    if (picked != null) {
+                      setDialogState(() {
+                        selectedDeadline =
+                            DateFormat('yyyy-MM-dd').format(picked);
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.event_rounded,
+                            size: 18, color: Color(0xFF062AAE)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Response Deadline: $selectedDeadline',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          'Change',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF062AAE),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final text = detailsCtrl.text.trim();
+                if (text.isEmpty) return;
+                Navigator.pop(ctx);
+                if (selectedDeadline != filing.deadline) {
+                  await SecretaryFilingService.instance.updateFilingDeadline(
+                    filingId: filing.id,
+                    deadline: selectedDeadline,
+                  );
+                }
+                await SecretaryFilingService.instance.sendSecretaryReply(
+                  filingId: filing.id,
+                  messageText: text,
+                  secretaryName: _secretaryName,
+                );
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Clarification request sent to ${filing.companyName}',
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    backgroundColor: const Color(0xFF062AAE),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Send Request', style: GoogleFonts.poppins()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _sendReply(SsmFiling filing) async {
     final text = _replyController.text.trim();
     if (text.isEmpty && _pendingAttachments.isEmpty) return;
@@ -1004,6 +1170,40 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                   backgroundColor: const Color(0xFF059669),
                   foregroundColor: Colors.white,
                   elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: filing.status == SsmFilingStatus.completed
+                    ? null
+                    : () => _showAskDetailsDialog(filing),
+                icon: const Icon(Icons.help_outline_rounded, size: 16),
+                label: Text(
+                  'Ask Details',
+                  style: GoogleFonts.poppins(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF062AAE),
+                  side: const BorderSide(color: Color(0xFFBFDBFE)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: filing.status == SsmFilingStatus.completed
+                    ? null
+                    : () => _sendDeadlineReminder(filing),
+                icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                label: Text(
+                  'Remind',
+                  style: GoogleFonts.poppins(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFD97706),
+                  side: const BorderSide(color: Color(0xFFFDE68A)),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),

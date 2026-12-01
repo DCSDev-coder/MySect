@@ -63,16 +63,20 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               padding: const EdgeInsets.all(10),
                             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 4),
                             Expanded(
                               child: Row(
                                 children: [
-                                  Text(
-                                    'Notifications',
-                                    style: AppTopHeader.pageTitleStyle(),
+                                  Flexible(
+                                    child: Text(
+                                      'Notifications',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTopHeader.pageTitleStyle(),
+                                    ),
                                   ),
                                   if (unreadCount > 0) ...[
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 7,
@@ -113,9 +117,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                 },
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
+                                    horizontal: 8,
+                                    vertical: 8,
                                   ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
                                   ),

@@ -117,23 +117,6 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
     }
   }
 
-  void _markResolved() {
-    if (_isResolved) return;
-    setState(() {
-      _isResolved = true;
-    });
-    widget.onResolve?.call();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Chat marked as resolved.',
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
-        backgroundColor: const Color(0xFF059669),
-      ),
-    );
-  }
-
   Future<void> _pickFile() async {
     showModalBottomSheet(
       context: context,
@@ -371,27 +354,6 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                       ],
                     ),
                   ),
-                  if (!_isResolved)
-                    TextButton.icon(
-                      onPressed: _markResolved,
-                      style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFECFDF5),
-                        foregroundColor: const Color(0xFF059669),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: Text(
-                        'Resolved',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                   if (!widget.isResolved) ...[
                     const SizedBox(width: 4),
                     PopupMenuButton<String>(

@@ -650,12 +650,14 @@ class _ReferralPageState extends State<ReferralPage>
                               children: [
                                 const Icon(Icons.support_agent_rounded, color: Colors.white, size: 24),
                                 const SizedBox(width: 10),
-                                Text(
-                                  'Have Questions About Referrals?',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
+                                Expanded(
+                                  child: Text(
+                                    'Have Questions About Referrals?',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ],

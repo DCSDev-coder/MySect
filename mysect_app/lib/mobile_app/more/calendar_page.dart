@@ -722,40 +722,47 @@ class _CalendarPageState extends State<CalendarPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: pillBgColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: pillTextColor,
-                          shape: BoxShape.circle,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pillBgColor,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: pillTextColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        timeRemaining,
-                        style: GoogleFonts.poppins(
-                          color: pillTextColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            timeRemaining,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: pillTextColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
-                if (actionText != null)
+                if (actionText != null) ...[
+                  const SizedBox(width: 8),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -763,7 +770,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         actionText,
                         style: GoogleFonts.poppins(
                           color: actionColor,
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -771,6 +778,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       Icon(Icons.arrow_forward, color: actionColor, size: 18),
                     ],
                   ),
+                ],
               ],
             ),
           ],
