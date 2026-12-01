@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/secretary_document_service.dart';
-import '../services/secretary_filing_service.dart';
 
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -96,15 +95,10 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([
-        SecretaryDocumentService.instance,
-        SecretaryFilingService.instance,
-      ]),
+      animation: SecretaryDocumentService.instance,
       builder: (context, _) {
         final pendingCount =
             SecretaryDocumentService.instance.pendingCount;
-        final filingActionCount =
-            SecretaryFilingService.instance.actionRequiredCount;
 
         return Container(
           decoration: BoxDecoration(
@@ -136,13 +130,6 @@ class CustomBottomNavBar extends StatelessWidget {
                     Icons.folder_shared_rounded,
                     'Review',
                     badgeCount: pendingCount,
-                  ),
-                  _buildNavItem(
-                    6,
-                    Icons.chat_bubble_outline_rounded,
-                    Icons.chat_bubble_rounded,
-                    'Chat',
-                    badgeCount: filingActionCount,
                   ),
                   _buildNavItem(
                     2,

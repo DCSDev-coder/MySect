@@ -13,7 +13,6 @@ import '../dashboard/secretary_dashboard_tab.dart';
 import '../profile/secretary_profile_tab.dart';
 import '../settings/secretary_settings_page.dart';
 import '../settings/secretary_subscription_page.dart';
-import '../submissions/secretary_submissions_tab.dart';
 
 class MainNavigationShell extends StatefulWidget {
   final int initialIndex;
@@ -32,7 +31,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 6);
+    _currentIndex = widget.initialIndex.clamp(0, 5);
   }
 
   void _onTabSelected(int index) {
@@ -83,8 +82,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         return 'Firm Settings & Security';
       case 5:
         return 'Company Billing & SSM Portfolio';
-      case 6:
-        return 'Chats';
       default:
         return 'Secretary Workspace';
     }
@@ -148,7 +145,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               SecretaryDashboardTab(
                 onNavigateToQueue: () => _onTabSelected(1),
                 onNavigateToCompanies: () => _onTabSelected(2),
-                onNavigateToSubmissions: () => _onTabSelected(6),
                 onNavigateToSubscription: () {
                   if (isDesktop) {
                     _onTabSelected(5);
@@ -191,7 +187,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
               const SecretarySettingsPage(isEmbedded: true),
               const SecretarySubscriptionPage(isEmbedded: true),
-              const SecretarySubmissionsTab(),
             ];
 
             if (isDesktop) {
@@ -249,9 +244,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             } else if (_currentIndex == 3) {
               headerTitle = 'Secretary Profile';
               headerSubtitle = 'Practitioner credentials & firm settings';
-            } else if (_currentIndex == 6) {
-              headerTitle = 'Chats';
-              headerSubtitle = 'Client conversations & statutory threads';
             }
 
             final mobileIndex =

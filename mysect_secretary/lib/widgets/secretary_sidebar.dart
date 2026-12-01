@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../screens/auth/secretary_login_page.dart';
 import '../services/secretary_document_service.dart';
-import '../services/secretary_filing_service.dart';
 
 class SecretarySidebarItem {
   final int index;
@@ -153,14 +152,12 @@ class SecretarySidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = SecretaryDocumentService.instance;
-    final filingService = SecretaryFilingService.instance;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([service, filingService]),
+      animation: service,
       builder: (context, _) {
         final profile = service.profile;
         final pendingCount = service.pendingCount;
-        final filingActionCount = filingService.actionRequiredCount;
 
         final items = [
           const SecretarySidebarItem(
@@ -175,13 +172,6 @@ class SecretarySidebar extends StatelessWidget {
             icon: Icons.folder_shared_outlined,
             activeIcon: Icons.folder_shared_rounded,
             badgeCount: pendingCount,
-          ),
-          SecretarySidebarItem(
-            index: 6,
-            label: 'Chats',
-            icon: Icons.chat_bubble_outline_rounded,
-            activeIcon: Icons.chat_bubble_rounded,
-            badgeCount: filingActionCount,
           ),
           const SecretarySidebarItem(
             index: 2,

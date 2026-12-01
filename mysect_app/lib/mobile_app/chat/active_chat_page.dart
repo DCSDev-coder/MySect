@@ -24,14 +24,16 @@ class ActiveChatPage extends StatefulWidget {
   final bool isResolved;
   final bool isAssistant;
   final String? subtitle;
+  final VoidCallback? onResolve;
 
   const ActiveChatPage({
     super.key,
-    this.title = 'Support Agent',
+    this.title = 'MySect Assistant',
     this.initialMessages,
     this.isResolved = false,
-    this.isAssistant = false,
+    this.isAssistant = true,
     this.subtitle,
+    this.onResolve,
   });
 
   @override
@@ -41,11 +43,13 @@ class ActiveChatPage extends StatefulWidget {
 class _ActiveChatPageState extends State<ActiveChatPage> {
   final TextEditingController _textController = TextEditingController();
   late final List<ChatMessage> _messages;
+  late bool _isResolved;
   String? _pendingFileName;
 
   @override
   void initState() {
     super.initState();
+    _isResolved = widget.isResolved;
     _messages = widget.initialMessages != null
         ? List.from(widget.initialMessages!)
         : [
@@ -80,12 +84,13 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
   void _sendMessage() {
     final text = _textController.text.trim();
     if (text.isEmpty && _pendingFileName == null) return;
+    final attached = _pendingFileName;
 
     setState(() {
       _messages.add(
         ChatMessage(
           text: text.isNotEmpty ? text : null,
-          fileName: _pendingFileName,
+          fileName: attached,
           isMe: true,
           time: _getCurrentTime(),
         ),
@@ -93,6 +98,40 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
       _textController.clear();
       _pendingFileName = null;
     });
+
+    if (widget.isAssistant && !_isResolved) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (!mounted || _isResolved) return;
+        setState(() {
+          _messages.add(
+            ChatMessage(
+              text: attached != null
+                  ? 'Thanks for sharing "$attached". You can upload documents under Files or check secretary comments under Reviewed / Attention. Click Resolved once your question is answered.'
+                  : 'Got it! Here is a quick tip: you can view secretary comments directly under each document in Files (Reviewed / Attention). Click Resolved when you are done.',
+              isMe: false,
+              time: _getCurrentTime(),
+            ),
+          );
+        });
+      });
+    }
+  }
+
+  void _markResolved() {
+    if (_isResolved) return;
+    setState(() {
+      _isResolved = true;
+    });
+    widget.onResolve?.call();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Chat marked as resolved.',
+          style: GoogleFonts.poppins(fontSize: 12),
+        ),
+        backgroundColor: const Color(0xFF059669),
+      ),
+    );
   }
 
   Future<void> _pickFile() async {
@@ -111,7 +150,7 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Attach File to Ask Secretary',
+                  'Attach File for Assistant',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -309,38 +348,21 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            if (widget.isAssistant) ...[
-                              const Icon(
-                                Icons.auto_awesome,
-                                size: 12,
-                                color: Color(0xFF0284C7),
-                              ),
-                              const SizedBox(width: 4),
-                            ] else ...[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF10B981),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                            ],
+                            const Icon(
+                              Icons.auto_awesome,
+                              size: 12,
+                              color: Color(0xFF0284C7),
+                            ),
+                            const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                widget.subtitle ??
-                                    (widget.isAssistant
-                                        ? 'MySect AI Assistant'
-                                        : 'Licensed Secretary • Lim Mei Ling'),
+                                widget.subtitle ?? 'MySect AI Assistant',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  color: widget.isAssistant
-                                      ? const Color(0xFF0284C7)
-                                      : Colors.grey.shade600,
+                                  color: const Color(0xFF0284C7),
                                 ),
                               ),
                             ),
@@ -349,6 +371,27 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                       ],
                     ),
                   ),
+                  if (!_isResolved)
+                    TextButton.icon(
+                      onPressed: _markResolved,
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFECFDF5),
+                        foregroundColor: const Color(0xFF059669),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.check_circle_outline, size: 16),
+                      label: Text(
+                        'Resolved',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   if (!widget.isResolved) ...[
                     const SizedBox(width: 4),
                     PopupMenuButton<String>(
@@ -542,7 +585,7 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
   }
 
   Widget _buildMessageInput() {
-    if (widget.isResolved) {
+    if (_isResolved) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: Colors.grey[100]),

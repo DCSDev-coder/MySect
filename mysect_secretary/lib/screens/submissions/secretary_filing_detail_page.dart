@@ -10,11 +10,13 @@ import '../../widgets/secretary_desktop_top_bar.dart';
 class SecretaryFilingDetailPage extends StatefulWidget {
   final String filingId;
   final bool chatFirst;
+  final String? focusDocumentName;
 
   const SecretaryFilingDetailPage({
     super.key,
     required this.filingId,
     this.chatFirst = false,
+    this.focusDocumentName,
   });
 
   @override
@@ -467,7 +469,9 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                filing.title,
+                                widget.focusDocumentName?.isNotEmpty == true
+                                    ? widget.focusDocumentName!
+                                    : filing.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
@@ -476,7 +480,9 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                                 ),
                               ),
                               Text(
-                                '${filing.referenceNo} • ${filing.companyName}',
+                                widget.focusDocumentName?.isNotEmpty == true
+                                    ? '${filing.title} • ${filing.referenceNo}'
+                                    : '${filing.referenceNo} • ${filing.companyName}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
@@ -522,6 +528,60 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                           const SizedBox(height: 16),
                           _buildTimelineCard(filing),
                           const SizedBox(height: 16),
+                        ],
+                        if (widget.focusDocumentName?.isNotEmpty == true) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF062AAE)
+                                  .withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFF062AAE)
+                                    .withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.description_outlined,
+                                  size: 18,
+                                  color: Color(0xFF062AAE),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        widget.focusDocumentName!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                      Text(
+                                        'Filing thread: ${filing.title} (${filing.referenceNo})',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                         _buildMessagesCard(filing),
                       ],

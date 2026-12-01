@@ -88,7 +88,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('LoginPage places illustration on the left in landscape and on top in portrait', (
+  testWidgets('LoginPage centers side-by-side layout in landscape and stacks in portrait', (
     tester,
   ) async {
     final illustrationFinder = find.byWidgetPredicate(
@@ -99,10 +99,12 @@ void main() {
     );
     final buttonFinder = find.widgetWithText(ElevatedButton, 'Login');
 
-    await pumpAtSize(tester, const LoginPage(), const Size(1024, 768));
+    await pumpAtSize(tester, const LoginPage(), const Size(1400, 800));
     final landscapeImgCenter = tester.getCenter(illustrationFinder);
     final landscapeBtnCenter = tester.getCenter(buttonFinder);
     expect(landscapeImgCenter.dx, lessThan(landscapeBtnCenter.dx));
+    final pairMidX = (landscapeImgCenter.dx + landscapeBtnCenter.dx) / 2;
+    expect((pairMidX - 700.0).abs(), lessThan(80.0));
 
     await pumpAtSize(tester, const LoginPage(), const Size(768, 1024));
     final portraitImgCenter = tester.getCenter(illustrationFinder);

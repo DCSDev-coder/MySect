@@ -1,6 +1,4 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
 import '../notifications/notifications_page.dart';
@@ -39,7 +37,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage> {
   late int _selectedIndex;
   final CompanyService _companyService = CompanyService.instance;
   late String _selectedCompany;
@@ -50,10 +48,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   late bool _replyFilterForTransactions;
   int _transactionsResetToken = 0;
   bool _isSwitchingTab = false;
-  late final AnimationController _refreshAnimController;
-  bool _isRefreshing = false;
-  double _pullDistance = 0.0;
-  static const double _refreshTriggerDistance = 56.0;
 
   void _onTabSelected(int index) {
     if (index == _selectedIndex) return;
@@ -83,86 +77,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
   }
 
-  Future<void> _triggerHomeRefresh() async {
-    if (_isRefreshing) return;
-    _refreshAnimController.repeat();
-    setState(() {
-      _isRefreshing = true;
-      _pullDistance = 0.0;
-    });
-    try {
-      await _handleRefresh();
-    } finally {
-      if (mounted) {
-        _refreshAnimController.stop();
-        _refreshAnimController.reset();
-        setState(() {
-          _isRefreshing = false;
-          _pullDistance = 0.0;
-        });
-      }
-    }
-  }
-
-  void _scheduleSetState(VoidCallback fn) {
-    if (!mounted) return;
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(fn);
-      });
-    } else {
-      setState(fn);
-    }
-  }
-
-  void _scheduleTriggerHomeRefresh() {
-    if (!mounted || _isRefreshing) return;
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _triggerHomeRefresh();
-      });
-    } else {
-      _triggerHomeRefresh();
-    }
-  }
-
-  bool _handleHomeScrollNotification(ScrollNotification notification) {
-    if (notification.depth != 0 || _isRefreshing) return false;
-
-    if (notification is ScrollUpdateNotification) {
-      final pixels = notification.metrics.pixels;
-      if (pixels < 0) {
-        final nextPull = (-pixels).clamp(0.0, 96.0);
-        if (nextPull != _pullDistance) {
-          _scheduleSetState(() => _pullDistance = nextPull);
-        }
-        if (notification.dragDetails == null &&
-            _pullDistance >= _refreshTriggerDistance) {
-          _scheduleTriggerHomeRefresh();
-        }
-      } else if (_pullDistance > 0 && pixels >= 0) {
-        _scheduleSetState(() => _pullDistance = 0.0);
-      }
-    } else if (notification is OverscrollNotification) {
-      if (notification.overscroll < 0 && notification.metrics.pixels <= 0) {
-        final nextPull = (_pullDistance - notification.overscroll).clamp(0.0, 96.0);
-        if (nextPull != _pullDistance) {
-          _scheduleSetState(() => _pullDistance = nextPull);
-        }
-      }
-    } else if (notification is ScrollEndNotification) {
-      if (_pullDistance >= _refreshTriggerDistance) {
-        _scheduleTriggerHomeRefresh();
-      } else if (_pullDistance > 0) {
-        _scheduleSetState(() => _pullDistance = 0.0);
-      }
-    }
-
-    return false;
-  }
-
   List<Map<String, dynamic>> _getEventsForDay(DateTime day) {
     final tasks = ComplianceService.instance.getTasksForDay(day, _selectedCompany);
     if (tasks.isNotEmpty) {
@@ -185,10 +99,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    _refreshAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    );
     _selectedIndex = widget.initialIndex;
     _selectedDay = _focusedDay;
     _docsFilterForTransactions = widget.initialDocsFilter;
@@ -201,7 +111,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
-    _refreshAnimController.dispose();
     _companyService.removeListener(_onCompanyServiceUpdate);
     SsmFilingService.instance.removeListener(_onFilingUpdate);
     ComplianceService.instance.removeListener(_onComplianceUpdate);
@@ -929,43 +838,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  Widget _buildHomeTopLogo() {
-    final pullProgress = (_pullDistance / _refreshTriggerDistance).clamp(0.0, 1.0);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Center(
-        child: AnimatedBuilder(
-          animation: _refreshAnimController,
-          builder: (context, _) {
-            final eased =
-                Curves.easeInOutCubic.transform(_refreshAnimController.value);
-            final angleY = _isRefreshing
-                ? eased * 2 * math.pi
-                : (pullProgress > 0 ? pullProgress * 0.35 : 0.0);
-            final scale = _isRefreshing
-                ? 0.94 + 0.10 * math.sin(_refreshAnimController.value * math.pi)
-                : 1.0 + 0.08 * pullProgress;
-
-            return Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0015)
-                ..rotateY(angleY)
-                ..scaleByDouble(scale, scale, 1.0, 1.0),
-              child: Image.asset(
-                'assets/mysect_logo.png',
-                width: 92,
-                height: 32,
-                fit: BoxFit.contain,
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   Widget _buildHomeView() {
     return SafeArea(
       top: false,
@@ -974,16 +846,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         children: [
           const AppTopHeader(),
           Expanded(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _handleHomeScrollNotification,
+            child: RefreshIndicator(
+              onRefresh: _handleRefresh,
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
+                physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHomeTopLogo(),
                     Padding(
                       padding: const EdgeInsets.only(
                         left: AppTopHeader.horizontalPadding,

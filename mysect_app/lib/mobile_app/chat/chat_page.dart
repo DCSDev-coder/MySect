@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../widgets/pinned_fab_body.dart';
 import '../widgets/app_top_header.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/ssm_filing_model.dart';
 import '../services/ssm_filing_service.dart';
 import 'resolved_chats_page.dart';
 import 'active_chat_page.dart';
@@ -39,6 +38,7 @@ class _ChatConversation {
 class _ChatPageState extends State<ChatPage> {
   String _searchQuery = '';
   final Set<String> _pinnedConversationIds = {};
+  final Set<String> _resolvedConversationIds = {};
   final List<_ChatConversation> _conversations = [
     _ChatConversation(
       id: 'general-support',
@@ -100,6 +100,11 @@ class _ChatPageState extends State<ChatPage> {
           initialMessages: newConv.messages,
           isResolved: false,
           isAssistant: true,
+          onResolve: () {
+            setState(() {
+              _resolvedConversationIds.add(id);
+            });
+          },
         ),
       ),
     );
@@ -108,46 +113,8 @@ class _ChatPageState extends State<ChatPage> {
   List<_ChatConversation> _allConversations() {
     final List<_ChatConversation> list = [];
 
-    for (final filing in SsmFilingService.instance.filings) {
-      if (filing.status == SsmFilingStatus.completed) continue;
-      // Only show secretary conversations where the secretary has messaged the client
-      if (!filing.messages.any((m) => m.isFromSecretary)) {
-        continue;
-      }
-      final msgs = filing.messages
-          .map(
-            (m) => ChatMessage(
-              text: m.text,
-              fileName: m.attachments.isNotEmpty ? m.attachments.first : null,
-              isMe: !m.isFromSecretary,
-              time: m.time,
-            ),
-          )
-          .toList();
-
-      final int unread = SsmFilingService.instance.unreadCountForFiling(filing);
-
-      final lastMsg = filing.messages.isNotEmpty
-          ? filing.messages.last.text
-          : 'Tap to message secretary';
-      final String lastTime = filing.messages.isNotEmpty
-          ? filing.messages.last.time
-          : '${filing.submittedDate.day}/${filing.submittedDate.month}/${filing.submittedDate.year}';
-
-      list.add(
-        _ChatConversation(
-          id: filing.id,
-          title: filing.title,
-          time: lastTime,
-          lastMessage: lastMsg,
-          sortTime: filing.submittedDate,
-          messages: msgs,
-          unreadCount: unread,
-        ),
-      );
-    }
-
     for (final c in _conversations) {
+      if (_resolvedConversationIds.contains(c.id)) continue;
       final service = SsmFilingService.instance;
       final unread = service.isChatRead(c.id)
           ? 0
@@ -374,6 +341,11 @@ class _ChatPageState extends State<ChatPage> {
                   initialMessages: conv.messages,
                   isResolved: false,
                   isAssistant: conv.isAssistant,
+                  onResolve: () {
+                    setState(() {
+                      _resolvedConversationIds.add(conv.id);
+                    });
+                  },
                 ),
               ),
             );

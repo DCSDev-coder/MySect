@@ -120,17 +120,17 @@ class CustomBottomNavBar extends StatelessWidget {
                 children: [
                   _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
                   _buildNavItem(
+                    2,
+                    Icons.folder_outlined,
+                    Icons.folder,
+                    'Files',
+                  ),
+                  _buildNavItem(
                     1,
                     Icons.assignment_outlined,
                     Icons.assignment,
                     'Submissions',
                     badgeCount: repliesNeeded,
-                  ),
-                  _buildNavItem(
-                    2,
-                    Icons.folder_outlined,
-                    Icons.folder,
-                    'Files',
                   ),
                   _buildNavItem(
                     3,

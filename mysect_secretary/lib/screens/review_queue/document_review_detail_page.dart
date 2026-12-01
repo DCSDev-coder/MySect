@@ -7,7 +7,6 @@ import '../../services/secretary_filing_service.dart';
 import '../../widgets/secretary_sidebar.dart';
 import '../../widgets/secretary_desktop_top_bar.dart';
 import '../shell/main_navigation_shell.dart';
-import '../submissions/secretary_filing_detail_page.dart';
 
 class DocumentReviewDetailPage extends StatefulWidget {
   final ClientDocument document;
@@ -997,7 +996,7 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                               ),
                             ),
                             Text(
-                              '${filing.referenceNo} â€¢ ${filing.companyName}',
+                              '${filing.referenceNo} • ${filing.companyName}',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 color: Colors.grey.shade600,
@@ -1143,9 +1142,13 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
         final currentIdx = filing.currentStepIndex;
         final currentStep = filing.timeline[currentIdx];
 
+        final progress = filing.timeline.isEmpty
+            ? 0.0
+            : (currentIdx + 1) / filing.timeline.length;
+
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -1162,59 +1165,35 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF062AAE).withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.linear_scale_rounded,
-                          color: Color(0xFF062AAE),
-                          size: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Statutory Filing Progress',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF062AAE).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.linear_scale_rounded,
+                      color: Color(0xFF062AAE),
+                      size: 16,
+                    ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SecretaryFilingDetailPage(
-                                filingId: filing.id,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.forum_outlined, size: 14),
-                        label: Text(
-                          'Reply (${filing.messages.length})',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Statutory Filing Progress',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
-                      const SizedBox(width: 4),
-                      Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: filing.status.bgColor,
                       borderRadius: BorderRadius.circular(6),
@@ -1228,13 +1207,26 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                       ),
                     ),
                   ),
-                    ],
-                  ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    currentStep.isCompleted
+                        ? const Color(0xFF059669)
+                        : const Color(0xFF062AAE),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(10),
@@ -1246,43 +1238,68 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                       currentStep.isCompleted
                           ? Icons.check_circle_rounded
                           : Icons.timelapse_rounded,
-                      size: 16,
+                      size: 18,
                       color: currentStep.isCompleted
                           ? const Color(0xFF059669)
                           : const Color(0xFFD97706),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        currentStep.title,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Current Stage',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            currentStep.title,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFF062AAE).withValues(alpha: 0.08),
+                        foregroundColor: const Color(0xFF062AAE),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => _showUpdateFilingProgressSheet(context, filing),
+                      icon: const Icon(Icons.edit_note_rounded, size: 16),
+                      label: Text(
+                        'Update Stage',
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black87,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF062AAE),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      onPressed: () => _showUpdateFilingProgressSheet(context, filing),
-                      icon: const Icon(Icons.edit_note_rounded, size: 14),
-                      label: Text(
-                        'Update',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1340,40 +1357,34 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: statusBg,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                                ),
-                                child: Text(
-                                  _doc.status.label,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: statusColor,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                _doc.title,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                          child: Text(
+                            _doc.title,
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            _doc.status.label,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: statusColor,
+                            ),
                           ),
                         ),
                       ],

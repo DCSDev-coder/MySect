@@ -194,6 +194,18 @@ class SecretaryDocumentService extends ChangeNotifier {
   List<String> getCustomFolderNames({String? companyName}) {
     const standard = {'accounting', 'corporate', 'personal', 'other', 'unsorted'};
     final custom = <String>{};
+    for (final slot in _folderSlots) {
+      if (companyName != null &&
+          companyName.isNotEmpty &&
+          slot.companyName.toLowerCase().trim() !=
+              companyName.toLowerCase().trim()) {
+        continue;
+      }
+      if (slot.folder.isNotEmpty &&
+          !standard.contains(slot.folder.toLowerCase())) {
+        custom.add(slot.folder);
+      }
+    }
     for (final d in _documents) {
       if (companyName != null &&
           d.companyName.toLowerCase().trim() !=

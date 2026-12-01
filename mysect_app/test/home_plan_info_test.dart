@@ -50,7 +50,7 @@ void main() {
     expect(messageTopLeft.dx, closeTo(titleTopLeft.dx, 0.5));
   });
 
-  testWidgets('HomePage centers MySect logo at top and places notification bell beside Good Morning greeting', (
+  testWidgets('HomePage places notification bell beside Good Morning greeting with no header logo', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: HomePage()));
@@ -58,18 +58,16 @@ void main() {
 
     final bellFinder = find.byIcon(Icons.notifications_none);
     final greetingFinder = find.text('Good Morning,');
-    final logoFinder = find.byWidgetPredicate(
-      (w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName == 'assets/mysect_logo.png',
-    );
     expect(bellFinder, findsOneWidget);
     expect(greetingFinder, findsOneWidget);
-    expect(logoFinder, findsOneWidget);
     expect(
-      tester.getCenter(logoFinder).dy,
-      lessThan(tester.getCenter(greetingFinder).dy),
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/mysect_logo.png',
+      ),
+      findsNothing,
     );
     expect(
       tester.getCenter(bellFinder).dx,

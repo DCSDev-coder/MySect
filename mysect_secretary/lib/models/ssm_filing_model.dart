@@ -233,6 +233,7 @@ class SsmFiling {
 
   SsmFiling copyWith({
     SsmFilingStatus? status,
+    String? deadline,
     List<String>? attachedFiles,
     List<SsmMessage>? messages,
     List<SsmTimelineStep>? timeline,
@@ -256,7 +257,7 @@ class SsmFiling {
       title: title,
       description: description,
       submittedDate: submittedDate,
-      deadline: deadline,
+      deadline: deadline ?? this.deadline,
       status: status ?? this.status,
       attachedFiles: attachedFiles ?? List<String>.from(this.attachedFiles),
       messages: messages ?? List<SsmMessage>.from(this.messages),

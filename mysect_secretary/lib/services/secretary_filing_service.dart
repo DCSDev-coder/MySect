@@ -94,18 +94,7 @@ class SecretaryFilingService extends ChangeNotifier {
         stampingStatus: 'Pending LHDN Endorsement',
         stampingPaymentStatus: 'Paid (FPX)',
         totalPaymentAmount: 245.0,
-        messages: [
-          const SsmMessage(
-            id: 'msg-ssm01-1',
-            senderName: 'Adam Bin Hamzah',
-            senderRole: 'Managing Director (Client)',
-            text:
-                'Hi Mei Ling, we have uploaded the FY2026 management accounts and director declaration for Section 68. Also added LHDN stamping.',
-            time: '20 Oct, 2:30 PM',
-            isFromSecretary: false,
-            attachments: ['DCS_Management_Accounts_FY2026.pdf'],
-          ),
-        ],
+        messages: [],
         timeline: [
           const SsmTimelineStep(
             title: 'File Submitted to Secretary',
@@ -757,6 +746,32 @@ class SecretaryFilingService extends ChangeNotifier {
     notifyListeners();
     await _pushFilingUpdateToBackend(newFiling);
     return newFiling;
+  }
+
+  Future<void> updateFilingDeadline({
+    required String filingId,
+    required String deadline,
+  }) async {
+    final idx = _filings.indexWhere((f) => f.id == filingId);
+    if (idx == -1) return;
+
+    final filing = _filings[idx];
+    final timeStr = _formattedNow();
+    final updated = filing.copyWith(
+      deadline: deadline,
+      timeline: [
+        ...filing.timeline,
+        SsmTimelineStep(
+          title: 'Deadline Updated',
+          description: 'Task deadline set to $deadline.',
+          timestamp: timeStr,
+          isCompleted: true,
+        ),
+      ],
+    );
+    _filings[idx] = updated;
+    notifyListeners();
+    await _pushFilingUpdateToBackend(updated);
   }
 
   Future<void> syncFromBackend() async {

@@ -487,87 +487,382 @@ class _CompanyDocumentsFolderPageState
 
                 const SizedBox(height: 14),
 
-                // Category Filter Pills
-                if (categories.length > 1)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: categories.map((cat) {
-                        final isSelected = _selectedCategory == cat;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            showCheckmark: false,
-                            label: Text(cat),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              if (selected) {
-                                setState(() => _selectedCategory = cat);
-                              }
-                            },
-                            labelStyle: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF475569),
-                            ),
-                            selectedColor: const Color(0xFF062AAE),
-                            backgroundColor: Colors.white,
-                            side: BorderSide(
-                              color: isSelected
-                                  ? const Color(0xFF062AAE)
-                                  : const Color(0xFFE2E8F0),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-
-                const SizedBox(height: 16),
-
-                // Documents List Header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Folder Documents (${filteredDocs.length})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                if (_selectedCategory == 'All' && _searchQuery.isEmpty) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'CATEGORY FOLDERS (${categories.length - 1})',
                         style: GoogleFonts.poppins(
-                          fontSize: 15,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF0F172A),
+                          letterSpacing: 0.4,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => _showIssueDocumentDialog(ssmNo),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.upload_file_rounded, size: 16),
-                      label: Text(
-                        'Upload File',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      TextButton.icon(
+                        onPressed: _showAddVaultCategoryDialog,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(
+                          Icons.create_new_folder_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          'Add Category',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ...categories.where((c) => c != 'All').map((folderName) {
+                    final folderDocs = allCompanyDocs.where((doc) {
+                      if (folderName == 'Attention') {
+                        return doc.status ==
+                                DocumentReviewStatus.moreDetailsNeeded ||
+                            doc.status == DocumentReviewStatus.rejected;
+                      }
+                      if (folderName == 'Unsorted') {
+                        return doc.folder == 'Unsorted' ||
+                            (doc.folder == null &&
+                                doc.effectiveFolder == 'Other');
+                      }
+                      return doc.effectiveFolder.toLowerCase() ==
+                          folderName.toLowerCase();
+                    }).length;
+                    final folderSlots = _docService
+                        .folderSlotsForCompany(widget.companyName)
+                        .where(
+                          (s) =>
+                              s.folder.toLowerCase() ==
+                              folderName.toLowerCase(),
+                        )
+                        .length;
+                    final isAttention = folderName == 'Attention';
+                    final folderColor = isAttention
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF062AAE);
+
+                    return InkWell(
+                      onTap: () =>
+                          setState(() => _selectedCategory = folderName),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.02),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: folderColor.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                isAttention
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.folder_rounded,
+                                color: folderColor,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    folderName,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  Text(
+                                    '$folderDocs ${folderDocs == 1 ? 'file' : 'files'}${folderSlots > 0 ? ' • $folderSlots requested' : ''}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      color: const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: Color(0xFF94A3B8),
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ] else ...[
+                  if (_selectedCategory != 'All')
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          InkWell(
+                            onTap: () =>
+                                setState(() => _selectedCategory = 'All'),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    size: 13,
+                                    color: Color(0xFF062AAE),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'All Folders',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF062AAE),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _selectedCategory,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
+
+                  // Documents List Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Folder Documents (${filteredDocs.length})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: _showAddVaultCategoryDialog,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(
+                          Icons.create_new_folder_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          'Add Category',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton.icon(
+                        onPressed: () => _showIssueDocumentDialog(ssmNo),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(Icons.upload_file_rounded, size: 16),
+                        label: Text(
+                          'Upload File',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 10),
+
+                // Secretary-Configured Vault Categories / Upload Slots
+                Builder(
+                  builder: (context) {
+                    final allSlots =
+                        _docService.folderSlotsForCompany(widget.companyName);
+                    final visibleSlots = allSlots.where((s) {
+                      if (_selectedCategory == 'All') return true;
+                      return s.folder.toLowerCase() ==
+                          _selectedCategory.toLowerCase();
+                    }).toList();
+                    if (visibleSlots.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Requested Vault Categories (${visibleSlots.length})',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF334155),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ...visibleSlots.map((slot) => Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                      color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.folder_special_rounded,
+                                      size: 20,
+                                      color: Color(0xFF062AAE),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  slot.title,
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: const Color(
+                                                        0xFF0F172A),
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFFEFF6FF),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: Text(
+                                                  slot.folder,
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: const Color(
+                                                        0xFF1D4ED8),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (slot.subtitle.isNotEmpty)
+                                            Text(
+                                              slot.subtitle,
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 11,
+                                                color: const Color(0xFF64748B),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          Text(
+                                            '${slot.uploadedFiles.length} client upload(s)',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFF059669),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Remove category',
+                                      onPressed: () =>
+                                          _docService.deleteFolderSlot(slot.id),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18,
+                                        color: Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )),
+                        ],
+                      ),
+                    );
+                  },
+                ),
 
                 // Document Cards or Empty State
                 if (filteredDocs.isEmpty)
@@ -1257,6 +1552,122 @@ class _CompanyDocumentsFolderPageState
                 foregroundColor: Colors.white,
               ),
               child: Text('Move', style: GoogleFonts.poppins()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddVaultCategoryDialog() {
+    const parentFolders = ['Personal', 'Corporate', 'Accounting', 'Other'];
+    String selectedFolder = parentFolders.contains(_selectedCategory)
+        ? _selectedCategory
+        : 'Personal';
+    final titleCtrl = TextEditingController();
+    final subtitleCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            'Add Vault Category',
+            style:
+                GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedFolder,
+                  decoration: InputDecoration(
+                    labelText: 'Parent Vault Folder',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  items: parentFolders
+                      .map((f) => DropdownMenuItem(
+                            value: f,
+                            child: Text(f, style: GoogleFonts.poppins(fontSize: 13)),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedFolder = v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleCtrl,
+                  autofocus: true,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Category / Upload Title',
+                    hintText: 'e.g. Personal Information',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: subtitleCtrl,
+                  maxLines: 2,
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Client Upload Instructions (Optional)',
+                    hintText: 'e.g. Upload NRIC / Passport copy for director KYC.',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final title = titleCtrl.text.trim();
+                if (title.isEmpty) return;
+                final subtitle = subtitleCtrl.text.trim().isNotEmpty
+                    ? subtitleCtrl.text.trim()
+                    : 'Upload required document under $selectedFolder.';
+                Navigator.pop(ctx);
+                await _docService.addFolderSlot(
+                  folder: selectedFolder,
+                  companyName: widget.companyName,
+                  title: title,
+                  subtitle: subtitle,
+                  requiredActions: 1,
+                );
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Added "$title" under $selectedFolder vault',
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    backgroundColor: const Color(0xFF059669),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Add Category', style: GoogleFonts.poppins()),
             ),
           ],
         ),
