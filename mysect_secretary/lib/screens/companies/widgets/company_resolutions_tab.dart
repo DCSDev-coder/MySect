@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../models/company_workspace_model.dart';
 import '../../../services/company_workspace_service.dart';
+import '../../../widgets/searchable_autocomplete_field.dart';
 
 class CompanyResolutionsTab extends StatelessWidget {
   final String companyName;
@@ -69,20 +70,15 @@ class CompanyResolutionsTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: resType,
-                      decoration: InputDecoration(
-                        labelText: 'Type',
-                        labelStyle: GoogleFonts.poppins(fontSize: 12),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'Board Resolution', child: Text('Board Resolution')),
-                        DropdownMenuItem(value: "Members' Resolution", child: Text("Members' Resolution")),
+                    SearchableAutocompleteField(
+                      labelText: 'Type',
+                      hintText: 'Type resolution type...',
+                      initialValue: '',
+                      options: const [
+                        'Board Resolution',
+                        "Members' Resolution",
                       ],
-                      onChanged: (val) {
-                        if (val != null) setDialogState(() => resType = val);
-                      },
+                      onSelected: (val) => setDialogState(() => resType = val),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -95,21 +91,20 @@ class CompanyResolutionsTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<ResolutionStatus>(
-                      initialValue: resStatus,
-                      decoration: InputDecoration(
-                        labelText: 'Status',
-                        labelStyle: GoogleFonts.poppins(fontSize: 12),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      items: ResolutionStatus.values.map((s) {
-                        return DropdownMenuItem(
-                          value: s,
-                          child: Text(_statusLabel(s), style: GoogleFonts.poppins(fontSize: 12)),
+                    SearchableAutocompleteField(
+                      labelText: 'Status',
+                      hintText: 'Type status...',
+                      initialValue: '',
+                      options: ResolutionStatus.values
+                          .map(_statusLabel)
+                          .toList(),
+                      onSelected: (val) {
+                        final matched = ResolutionStatus.values.where(
+                          (s) => _statusLabel(s) == val,
                         );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setDialogState(() => resStatus = val);
+                        if (matched.isNotEmpty) {
+                          setDialogState(() => resStatus = matched.first);
+                        }
                       },
                     ),
                   ],

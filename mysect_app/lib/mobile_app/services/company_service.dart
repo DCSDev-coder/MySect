@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../models/company_model.dart';
@@ -10,7 +11,41 @@ class CompanyService extends ChangeNotifier {
 
   CompanyService._internal() {
     _initializeDefaultCompanies();
+    _loadCompaniesFromAssets();
     syncFromAdmin();
+  }
+
+  static const List<String> _companyAssetPaths = [
+    'assets/data/companies/data_center_specialists_sdn_bhd.json',
+    'assets/data/companies/c2_coffee_candle.json',
+    'assets/data/companies/5luxe_scents_co.json',
+    'assets/data/companies/test_enterprise.json',
+  ];
+
+  Future<void> _loadCompaniesFromAssets() async {
+    try {
+      final loaded = <Company>[];
+      for (final path in _companyAssetPaths) {
+        final raw = await rootBundle.loadString(path);
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          loaded.add(Company.fromJson(decoded));
+        }
+      }
+      if (loaded.isNotEmpty) {
+        final prevSelectedId = _selectedCompany?.id;
+        _companies = loaded;
+        if (prevSelectedId != null) {
+          final match = _companies.where((c) => c.id == prevSelectedId).toList();
+          if (match.isNotEmpty) {
+            _selectedCompany = match.first;
+          }
+        }
+        notifyListeners();
+      }
+    } catch (_) {
+      // Fallback to in-memory defaults if asset loading is unavailable
+    }
   }
 
   List<Company> _companies = [];

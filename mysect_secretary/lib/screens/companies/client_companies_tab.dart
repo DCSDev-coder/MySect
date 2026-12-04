@@ -162,17 +162,28 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
 
         return Scaffold(
           backgroundColor: Colors.white,
-          floatingActionButton: _showScrollToTop
-              ? FloatingActionButton.small(
-                  heroTag: 'company_vaults_scroll_top',
-                  onPressed: _scrollToTop,
+          floatingActionButton: _workspaceService.vaultMode == 'New Company'
+              ? FloatingActionButton(
+                  heroTag: 'new_company_send_link_fab',
+                  onPressed: () => _showSendLinkDialog(context),
                   backgroundColor: const Color(0xFF062AAE),
                   foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
                   elevation: 3,
-                  tooltip: 'Scroll to top',
-                  child: const Icon(Icons.arrow_upward_rounded, size: 20),
+                  tooltip: 'Send Link',
+                  child: const Icon(Icons.add_rounded, size: 24),
                 )
-              : null,
+              : (_showScrollToTop
+                  ? FloatingActionButton.small(
+                      heroTag: 'company_vaults_scroll_top',
+                      onPressed: _scrollToTop,
+                      backgroundColor: const Color(0xFF062AAE),
+                      foregroundColor: Colors.white,
+                      elevation: 3,
+                      tooltip: 'Scroll to top',
+                      child: const Icon(Icons.arrow_upward_rounded, size: 20),
+                    )
+                  : null),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -182,33 +193,16 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (_workspaceService.vaultMode == 'New Company')
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'New Company Registrations',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          'New Company Confirmation',
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0F172A),
                           ),
-                          ElevatedButton.icon(
-                            onPressed: () => _showSendLinkDialog(context),
-                            icon: const Icon(Icons.link_rounded, size: 16),
-                            label: Text(
-                              'Send Link',
-                              style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF062AAE),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
 
                     if (_workspaceService.vaultMode == 'Documents') ...[
@@ -782,7 +776,7 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
               ),
               const SizedBox(height: 12),
               Text(
-                'No New Company Registrations Yet',
+                'No New Company Confirmations Yet',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -791,7 +785,7 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Tap "Send Link" above to email a temporary registration link to a new company.',
+                'Tap the + button below to email a temporary registration link to a new company.',
                 style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B)),
                 textAlign: TextAlign.center,
               ),
@@ -802,11 +796,24 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: regs.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final reg = regs[index];
+        final isApproved = reg.status == 'Approved';
+        final isRejected = reg.status == 'Rejected';
+        final Color statusColor = isApproved
+            ? const Color(0xFF059669)
+            : (isRejected
+                ? const Color(0xFFDC2626)
+                : const Color(0xFFD97706));
+        final Color statusBg = isApproved
+            ? const Color(0xFFECFDF5)
+            : (isRejected
+                ? const Color(0xFFFEF2F2)
+                : const Color(0xFFFFFBEB));
+
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -814,57 +821,197 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.link_rounded, color: Color(0xFF062AAE), size: 20),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.business_rounded,
+                      color: Color(0xFF062AAE),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                reg.proposedName,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusBg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                reg.status,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.badge_outlined,
+                                  size: 13,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'SSM: ${reg.ssmNo}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 12,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  DateFormat('dd MMM yyyy').format(reg.sentAt),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          reg.directorEmail,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (!isApproved && !isRejected) ...[
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      reg.proposedName,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF0F172A),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        _workspaceService.rejectNewCompanyRegistration(reg.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Rejected ${reg.proposedName}',
+                              style: GoogleFonts.poppins(fontSize: 12),
+                            ),
+                            backgroundColor: const Color(0xFFDC2626),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 15),
+                      label: Text(
+                        'Reject',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFDC2626),
+                        side: const BorderSide(color: Color(0xFFFECACA)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9),
+                        ),
                       ),
                     ),
-                    Text(
-                      '${reg.directorEmail} • Expires ${DateFormat('dd MMM, hh:mm a').format(reg.expiresAt)}',
-                      style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      reg.registrationLink,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF062AAE),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        _workspaceService.approveNewCompanyRegistration(reg.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Approved ${reg.proposedName}',
+                              style: GoogleFonts.poppins(fontSize: 12),
+                            ),
+                            backgroundColor: const Color(0xFF059669),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.check_rounded, size: 15),
+                      label: Text(
+                        'Approve',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF059669),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Copy Link',
-                icon: const Icon(Icons.copy_rounded, size: 18, color: Color(0xFF475569)),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: reg.registrationLink));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Copied ${reg.registrationLink}', style: GoogleFonts.poppins(fontSize: 12)),
-                    ),
-                  );
-                },
-              ),
+              ],
             ],
           ),
         );

@@ -8,6 +8,9 @@ import '../../services/secretary_document_service.dart';
 import '../../services/secretary_filing_service.dart';
 import '../submissions/secretary_filing_detail_page.dart';
 import 'document_review_detail_page.dart';
+import '../../widgets/modern_date_picker.dart';
+import '../../widgets/modern_form_dialog.dart';
+import '../../widgets/searchable_autocomplete_field.dart';
 
 class DocumentIntakeQueueTab extends StatefulWidget {
   const DocumentIntakeQueueTab({super.key});
@@ -643,11 +646,12 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
   Future<void> _pickAndSetDeadline(SsmFiling filing) async {
     final parsed = DateTime.tryParse(filing.deadline);
     final initial = parsed ?? DateTime.now().add(const Duration(days: 7));
-    final picked = await showDatePicker(
+    final picked = await showModernDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2024),
       lastDate: DateTime(2032),
+      title: 'Set Filing Deadline',
     );
     if (picked == null) return;
     final formatted = DateFormat('yyyy-MM-dd').format(picked);
@@ -689,206 +693,158 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(
-            'Send Task to Client',
-            style:
-                GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCompany,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Client Company',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: companies
-                        .map((c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(
-                                c,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(fontSize: 13),
-                              ),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedCompany = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedType,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Task Category',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: taskTypes
-                        .map((t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(
-                                t,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(fontSize: 13),
-                              ),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedType = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: titleCtrl,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      labelText: 'Task Title',
-                      hintText: 'e.g. Sign Board Resolution & Stamp Form',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: descCtrl,
-                    maxLines: 3,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      labelText: 'Instructions / Details Needed',
-                      hintText:
-                          'Describe what the client needs to sign, stamp, or upload...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: dueDate,
-                        firstDate: DateTime(2024),
-                        lastDate: DateTime(2032),
-                      );
-                      if (picked != null) {
-                        setDialogState(() => dueDate = picked);
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 11),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.event_rounded,
-                              size: 18, color: Color(0xFF062AAE)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Task Deadline: ${DateFormat('yyyy-MM-dd').format(dueDate)}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            'Set Date',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF062AAE),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+        builder: (ctx, setDialogState) => ModernFormDialog(
+          icon: Icons.send_rounded,
+          title: 'Send Task to Client',
+          subtitle: 'Assign a document or signature action item',
+          primaryLabel: 'Send Task',
+          onPrimaryPressed: () async {
+            final title = titleCtrl.text.trim().isNotEmpty
+                ? titleCtrl.text.trim()
+                : selectedType;
+            final desc = descCtrl.text.trim().isNotEmpty
+                ? descCtrl.text.trim()
+                : 'Please complete $selectedType by the due date.';
+            final deadlineStr = DateFormat('yyyy-MM-dd').format(dueDate);
+            Navigator.pop(ctx);
+
+            final initialStatus = selectedType.contains('Signature')
+                ? SsmFilingStatus.waitingClientApproval
+                : SsmFilingStatus.secretaryReplied;
+
+            await SecretaryFilingService.instance.createSubmissionForClient(
+              companyName: selectedCompany,
+              companySsmNo: 'SSM Registered',
+              filingType: selectedType,
+              title: title,
+              description: desc,
+              deadline: deadlineStr,
+              secretaryName: _secretaryName,
+              firmName: _service.profile.firmName,
+              initialStatus: initialStatus,
+            );
+            await SecretaryComplianceService.instance.addOrUpdateTask(
+              companyName: selectedCompany,
+              title: title,
+              subtitle: desc,
+              dueDate: dueDate,
+              category: selectedType,
+              instructions: desc,
+            );
+
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Task sent to $selectedCompany (Due $deadlineStr)',
+                  style: GoogleFonts.poppins(fontSize: 12),
+                ),
+                backgroundColor: const Color(0xFF059669),
+                behavior: SnackBarBehavior.floating,
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.poppins()),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final title = titleCtrl.text.trim().isNotEmpty
-                    ? titleCtrl.text.trim()
-                    : selectedType;
-                final desc = descCtrl.text.trim().isNotEmpty
-                    ? descCtrl.text.trim()
-                    : 'Please complete $selectedType by the due date.';
-                final deadlineStr = DateFormat('yyyy-MM-dd').format(dueDate);
-                Navigator.pop(ctx);
-
-                final initialStatus = selectedType.contains('Signature')
-                    ? SsmFilingStatus.waitingClientApproval
-                    : SsmFilingStatus.secretaryReplied;
-
-                await SecretaryFilingService.instance.createSubmissionForClient(
-                  companyName: selectedCompany,
-                  companySsmNo: 'SSM Registered',
-                  filingType: selectedType,
-                  title: title,
-                  description: desc,
-                  deadline: deadlineStr,
-                  secretaryName: _secretaryName,
-                  firmName: _service.profile.firmName,
-                  initialStatus: initialStatus,
-                );
-                await SecretaryComplianceService.instance.addOrUpdateTask(
-                  companyName: selectedCompany,
-                  title: title,
-                  subtitle: desc,
-                  dueDate: dueDate,
-                  category: selectedType,
-                  instructions: desc,
-                );
-
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Task sent to $selectedCompany (Due $deadlineStr)',
-                      style: GoogleFonts.poppins(fontSize: 12),
-                    ),
-                    backgroundColor: const Color(0xFF059669),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF062AAE),
-                foregroundColor: Colors.white,
+            );
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SearchableAutocompleteField(
+                labelText: 'Client Company',
+                hintText: 'Type company name...',
+                initialValue: '',
+                options: companies,
+                onSelected: (v) => setDialogState(() => selectedCompany = v),
               ),
-              child: Text('Send Task', style: GoogleFonts.poppins()),
-            ),
-          ],
+              const SizedBox(height: 14),
+              SearchableAutocompleteField(
+                labelText: 'Task Category',
+                hintText: 'Type task category...',
+                initialValue: '',
+                options: taskTypes,
+                onSelected: (v) => setDialogState(() => selectedType = v),
+              ),
+              const SizedBox(height: 14),
+              const ModernFieldLabel('Task Title'),
+              TextField(
+                controller: titleCtrl,
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: const Color(0xFF0F172A),
+                ),
+                decoration: modernInputDecoration(
+                  hintText: 'e.g. Sign Board Resolution & Stamp Form',
+                ),
+              ),
+              const SizedBox(height: 14),
+              const ModernFieldLabel('Instructions / Details Needed'),
+              TextField(
+                controller: descCtrl,
+                maxLines: 3,
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: const Color(0xFF0F172A),
+                ),
+                decoration: modernInputDecoration(
+                  hintText:
+                      'Describe what the client needs to sign, stamp, or upload...',
+                ),
+              ),
+              const SizedBox(height: 14),
+              const ModernFieldLabel('Task Deadline'),
+              InkWell(
+                onTap: () async {
+                  final picked = await showModernDatePicker(
+                    context: ctx,
+                    initialDate: dueDate,
+                    firstDate: DateTime(2024),
+                    lastDate: DateTime(2032),
+                    title: 'Select Task Deadline',
+                  );
+                  if (picked != null) {
+                    setDialogState(() => dueDate = picked);
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.event_rounded,
+                        size: 17,
+                        color: Color(0xFF062AAE),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          DateFormat('dd MMM yyyy').format(dueDate),
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Change',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF062AAE),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

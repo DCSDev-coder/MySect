@@ -228,7 +228,7 @@ class _HomePageState extends State<HomePage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width = constraints.maxWidth;
-        final int columns = width >= 1000 ? 3 : (width >= 600 ? 2 : 1);
+        final int columns = width >= 960 ? cardBuilders.length : (width >= 600 ? 2 : 1);
 
         if (columns == 1) {
           return Column(

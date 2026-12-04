@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/client_document_model.dart';
@@ -17,7 +18,61 @@ class SecretaryDocumentService extends ChangeNotifier {
     _billingCompanies = SsmBillingCompany.defaultCompanies();
     _billingInvoices = SsmBillingInvoice.defaultInvoices();
     _initDefaultDocuments();
+    _loadCompanyJsonAssets();
     syncFromBackend();
+  }
+
+  static const List<String> _companyAssetPaths = [
+    'assets/data/companies/data_center_specialists_sdn_bhd.json',
+    'assets/data/companies/c2_coffee_candle.json',
+    'assets/data/companies/5luxe_scents_co.json',
+    'assets/data/companies/test_enterprise.json',
+  ];
+
+  final List<String> _assetCompanyNames = [];
+
+  Future<void> _loadCompanyJsonAssets() async {
+    try {
+      final names = <String>[];
+      final currentBilling = List<SsmBillingCompany>.from(billingCompanies);
+      for (final path in _companyAssetPaths) {
+        final raw = await rootBundle.loadString(path);
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final name = decoded['name']?.toString() ?? '';
+          final ssmNo = decoded['ssmNo']?.toString() ?? '';
+          final id = decoded['id']?.toString() ?? '';
+          final entityType = decoded['type']?.toString() ?? 'Sdn. Bhd.';
+          if (name.isNotEmpty) {
+            names.add(name);
+            final exists = currentBilling.any(
+              (c) => c.name.toLowerCase().trim() == name.toLowerCase().trim(),
+            );
+            if (!exists) {
+              currentBilling.add(
+                SsmBillingCompany(
+                  id: id,
+                  name: name,
+                  registrationNo: ssmNo,
+                  entityType: entityType,
+                  onboardedDate: decoded['incorporationDate']?.toString() ?? '15 Jan 2024',
+                  nextFilingDate: decoded['annualReturnDeadline']?.toString() ?? '30 Jun 2026',
+                ),
+              );
+            }
+          }
+        }
+      }
+      if (names.isNotEmpty) {
+        _assetCompanyNames
+          ..clear()
+          ..addAll(names);
+        _billingCompanies = currentBilling;
+        notifyListeners();
+      }
+    } catch (_) {
+      // Fallback to in-memory defaults if asset loading is unavailable
+    }
   }
 
   List<ClientDocument> _documents = [];
@@ -285,6 +340,9 @@ class SecretaryDocumentService extends ChangeNotifier {
       '5Luxe Scents Co.',
       'Test Enterprise',
     };
+    for (final name in _assetCompanyNames) {
+      companies.add(name);
+    }
     for (final doc in _documents) {
       companies.add(doc.companyName);
     }

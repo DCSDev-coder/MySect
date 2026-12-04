@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/secretary_document_service.dart';
 import '../../models/secretary_subscription_model.dart';
 import '../../widgets/secretary_desktop_top_bar.dart';
+import '../../widgets/searchable_autocomplete_field.dart';
 
 class SecretarySubscriptionPage extends StatefulWidget {
   final bool isEmbedded;
@@ -183,44 +184,18 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  DropdownButtonFormField<String>(
-                                    initialValue: entityType,
-                                    items: const [
-                                      DropdownMenuItem(
-                                        value: 'Sdn. Bhd.',
-                                        child: Text('Sdn. Bhd.'),
-                                      ),
-                                      DropdownMenuItem(
-                                        value: 'Bhd.',
-                                        child: Text('Bhd.'),
-                                      ),
-                                      DropdownMenuItem(
-                                        value: 'Enterprise',
-                                        child: Text('Enterprise'),
-                                      ),
-                                      DropdownMenuItem(
-                                        value: 'LLP',
-                                        child: Text('LLP'),
-                                      ),
+                                  SearchableAutocompleteField(
+                                    labelText: 'Entity Type',
+                                    hintText: 'Type entity type...',
+                                    initialValue: '',
+                                    options: const [
+                                      'Sdn. Bhd.',
+                                      'Bhd.',
+                                      'Enterprise',
+                                      'LLP',
                                     ],
-                                    onChanged: (val) {
-                                      if (val != null) {
-                                        setDialogState(() => entityType = val);
-                                      }
-                                    },
-                                    decoration: InputDecoration(
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFCBD5E1),
-                                        ),
-                                      ),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 12,
-                                      ),
-                                    ),
+                                    onSelected: (val) =>
+                                        setDialogState(() => entityType = val),
                                   ),
                                 ],
                               ),

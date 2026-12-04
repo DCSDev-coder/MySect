@@ -229,12 +229,12 @@ class CustomBottomNavBar extends StatelessWidget {
     final activeMode = workspace.vaultMode;
     _showNavSheet(
       context,
-      title: 'Company Vault',
+      title: 'Companies',
       itemsBuilder: (sheetCtx) => [
         _buildNavSheetItem(
           icon: Icons.folder_open_outlined,
           activeIcon: Icons.folder_open_rounded,
-          title: 'Documents',
+          title: 'Documents Vault',
           isSelected: currentIndex == 3 && activeMode == 'Documents',
           onTap: () {
             workspace.setVaultMode('Documents');
@@ -273,6 +273,16 @@ class CustomBottomNavBar extends StatelessWidget {
       context,
       title: 'More Functions',
       itemsBuilder: (sheetCtx) => [
+        _buildNavSheetItem(
+          icon: Icons.calendar_month_outlined,
+          activeIcon: Icons.calendar_month_rounded,
+          title: 'Calendar',
+          isSelected: currentIndex == 7,
+          onTap: () {
+            Navigator.pop(sheetCtx);
+            onTap(7);
+          },
+        ),
         _buildNavSheetItem(
           icon: Icons.receipt_long_outlined,
           activeIcon: Icons.receipt_long_rounded,
@@ -385,7 +395,7 @@ class CustomBottomNavBar extends StatelessWidget {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'Company Vault',
+                                'Companies',
                                 maxLines: 1,
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.poppins(

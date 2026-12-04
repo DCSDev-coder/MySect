@@ -17,6 +17,7 @@ class SecretaryDashboardTab extends StatefulWidget {
   final VoidCallback? onNavigateToCompanies;
   final VoidCallback? onNavigateToSubmissions;
   final VoidCallback? onNavigateToSubscription;
+  final VoidCallback? onNavigateToCalendar;
 
   const SecretaryDashboardTab({
     super.key,
@@ -24,6 +25,7 @@ class SecretaryDashboardTab extends StatefulWidget {
     this.onNavigateToCompanies,
     this.onNavigateToSubmissions,
     this.onNavigateToSubscription,
+    this.onNavigateToCalendar,
   });
 
   @override
@@ -625,7 +627,7 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
       }
     }
 
-    final displayedTasks = _selectedCalendarDay != null
+    final filteredTasks = _selectedCalendarDay != null
         ? allTasks
             .where((t) =>
                 t.dueDate.year == _selectedCalendarDay!.year &&
@@ -633,6 +635,7 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
                 t.dueDate.day == _selectedCalendarDay!.day)
             .toList()
         : allTasks;
+    final displayedTasks = filteredTasks.take(3).toList();
 
     final calendarCard = Container(
       padding: const EdgeInsets.all(12),
@@ -1189,7 +1192,7 @@ class _SecretaryDashboardTabState extends State<SecretaryDashboardTab> {
     return _buildSectionCard(
       title: 'Upcoming Deadlines',
       actionText: 'View all',
-      onAction: widget.onNavigateToCompanies,
+      onAction: widget.onNavigateToCalendar ?? widget.onNavigateToCompanies,
       content: _buildDeadlineItemsList(isWide: isWide),
     );
   }

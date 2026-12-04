@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../models/company_workspace_model.dart';
 import '../../../services/company_workspace_service.dart';
+import '../../../widgets/searchable_autocomplete_field.dart';
 
 class CompanyStampingTab extends StatelessWidget {
   final String companyName;
@@ -78,21 +79,20 @@ class CompanyStampingTab extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      DropdownButtonFormField<StampingStatus>(
-                        initialValue: selectedStatus,
-                        decoration: InputDecoration(
-                          labelText: 'Status',
-                          labelStyle: GoogleFonts.poppins(fontSize: 12),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        items: StampingStatus.values.map((s) {
-                          return DropdownMenuItem(
-                            value: s,
-                            child: Text(_statusLabel(s), style: GoogleFonts.poppins(fontSize: 12)),
+                      SearchableAutocompleteField(
+                        labelText: 'Status',
+                        hintText: 'Type status...',
+                        initialValue: '',
+                        options: StampingStatus.values
+                            .map(_statusLabel)
+                            .toList(),
+                        onSelected: (val) {
+                          final matched = StampingStatus.values.where(
+                            (s) => _statusLabel(s) == val,
                           );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) setDialogState(() => selectedStatus = val);
+                          if (matched.isNotEmpty) {
+                            setDialogState(() => selectedStatus = matched.first);
+                          }
                         },
                       ),
                       const SizedBox(height: 10),

@@ -191,12 +191,14 @@ class CompanyWorkspaceService extends ChangeNotifier {
   NewCompanyRegistration sendNewCompanyRegistrationLink({
     required String proposedName,
     required String directorEmail,
+    String ssmNo = 'Pending SSM',
   }) {
     final now = DateTime.now();
     final token = (now.millisecondsSinceEpoch % 1000000).toString().padLeft(6, '0');
     final reg = NewCompanyRegistration(
       id: 'newco-${now.millisecondsSinceEpoch}',
       proposedName: proposedName,
+      ssmNo: ssmNo,
       directorEmail: directorEmail,
       registrationLink: 'https://mysect.my/register/$token',
       sentAt: now,
@@ -206,6 +208,24 @@ class CompanyWorkspaceService extends ChangeNotifier {
     _newCompanyRegistrations.insert(0, reg);
     notifyListeners();
     return reg;
+  }
+
+  void approveNewCompanyRegistration(String id) {
+    final index = _newCompanyRegistrations.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    _newCompanyRegistrations[index] = _newCompanyRegistrations[index].copyWith(
+      status: 'Approved',
+    );
+    notifyListeners();
+  }
+
+  void rejectNewCompanyRegistration(String id) {
+    final index = _newCompanyRegistrations.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    _newCompanyRegistrations[index] = _newCompanyRegistrations[index].copyWith(
+      status: 'Rejected',
+    );
+    notifyListeners();
   }
 
   // --- Secretary Documents (Reusable / Forwardable to Clients) ---
@@ -347,6 +367,42 @@ class CompanyWorkspaceService extends ChangeNotifier {
         category: 'Corporate',
         fileName: 'Form_48A_Declaration.pdf',
         uploadedAt: now.subtract(const Duration(days: 20)),
+      ),
+    ]);
+
+    _newCompanyRegistrations.addAll([
+      NewCompanyRegistration(
+        id: 'newco-1',
+        proposedName: 'Quantum Edge Technologies Sdn Bhd',
+        ssmNo: '202601018421 (1582410-K)',
+        entityType: 'Sdn. Bhd.',
+        directorEmail: 'farah@quantumedge.my',
+        registrationLink: 'https://mysect.my/register/842190',
+        sentAt: now.subtract(const Duration(days: 1)),
+        expiresAt: now.add(const Duration(days: 1)),
+        status: 'Pending Approval',
+      ),
+      NewCompanyRegistration(
+        id: 'newco-2',
+        proposedName: 'Meridian Logistics Group Sdn Bhd',
+        ssmNo: '202601019104 (1583092-M)',
+        entityType: 'Sdn. Bhd.',
+        directorEmail: 'azman@meridianlogistics.my',
+        registrationLink: 'https://mysect.my/register/910455',
+        sentAt: now.subtract(const Duration(days: 3)),
+        expiresAt: now.add(const Duration(hours: 18)),
+        status: 'Pending Approval',
+      ),
+      NewCompanyRegistration(
+        id: 'newco-3',
+        proposedName: 'Aurora BioHealth Sdn Bhd',
+        ssmNo: '202601017355 (1581304-T)',
+        entityType: 'Sdn. Bhd.',
+        directorEmail: 'claire@aurorabio.my',
+        registrationLink: 'https://mysect.my/register/735512',
+        sentAt: now.subtract(const Duration(days: 5)),
+        expiresAt: now.subtract(const Duration(days: 3)),
+        status: 'Approved',
       ),
     ]);
   }

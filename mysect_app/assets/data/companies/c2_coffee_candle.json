@@ -1,0 +1,78 @@
+{
+  "id": "comp-02",
+  "name": "C2 Coffee + Candle",
+  "ssmNo": "202001019482 (1382941-T)",
+  "type": "Sdn Bhd",
+  "incorporationDate": "2020-04-20",
+  "paidUpCapital": "MYR 100,000",
+  "registeredAddress": "Level 18, Menara Utama, No. 2 Jalan Utama, 50450 Kuala Lumpur",
+  "businessAddress": "No. 15, Jalan Telawi 3, Bangsar Baru, 59100 Kuala Lumpur",
+  "officialEmail": "hello@c2coffee.com.my",
+  "status": "Active",
+  "assignedFirmId": "firm-01",
+  "assignedFirmName": "SectPro Corporate Services Sdn Bhd",
+  "assignedSecretary": "Lim Mei Ling (MIA)",
+  "assignedSecretaryLicense": "MIA CA 48192",
+  "assignedFirmContact": "+60 3-2148 9920",
+  "assignedFirmEmail": "azman@sectpro.com.my",
+  "annualReturnDeadline": "2026-10-25",
+  "financialStatementsDeadline": "2026-11-30",
+  "subscriptionExpiresAt": "2026-10-25",
+  "subscriptionPlan": "RM 50 / SSM Company",
+  "subscriptionStatus": "Expired",
+  "clientContact": "Adam Bin Hamzah (Director)",
+  "clientEmail": "adam@c2coffee.com.my",
+  "directors": [
+    {
+      "name": "Adam Bin Hamzah",
+      "identification": "880512-14-5521",
+      "role": "Managing Director",
+      "appointedDate": "2020-04-20"
+    },
+    {
+      "name": "Eidza Binti Jumanis",
+      "identification": "910304-10-5842",
+      "role": "Director",
+      "appointedDate": "2020-04-20"
+    }
+  ],
+  "shareholders": [
+    {
+      "shareholder": "Adam Bin Hamzah",
+      "type": "Ordinary",
+      "numberOfShares": "60,000",
+      "totalShares": "100,000",
+      "percentage": "60%"
+    },
+    {
+      "shareholder": "Eidza Binti Jumanis",
+      "type": "Ordinary",
+      "numberOfShares": "40,000",
+      "totalShares": "100,000",
+      "percentage": "40%"
+    }
+  ],
+  "statutoryDocuments": [
+    {
+      "id": "doc-06",
+      "title": "Company Constitution (M&AA)",
+      "category": "Statutory",
+      "date": "2020-04-20",
+      "size": "2.1 MB"
+    },
+    {
+      "id": "doc-07",
+      "title": "SSM Section 14 Certificate of Incorporation",
+      "category": "SSM Filing",
+      "date": "2020-04-20",
+      "size": "780 KB"
+    },
+    {
+      "id": "doc-08",
+      "title": "SSM Corporate Profile (e-Info)",
+      "category": "Statutory",
+      "date": "2026-08-15",
+      "size": "950 KB"
+    }
+  ]
+}

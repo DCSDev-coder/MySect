@@ -51,8 +51,10 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
   @override
   void didUpdateWidget(covariant SecretarySidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.currentIndex == 3 && !_vaultExpanded) {
+    if (widget.currentIndex == 3 && oldWidget.currentIndex != 3) {
       _vaultExpanded = true;
+    } else if (widget.currentIndex != 3 && oldWidget.currentIndex == 3) {
+      _vaultExpanded = false;
     }
   }
 
@@ -65,6 +67,9 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
+            if (_vaultExpanded) {
+              setState(() => _vaultExpanded = false);
+            }
             widget.onSelectTab(item.index);
             if (widget.isDrawer && widget.onCloseDrawer != null) {
               widget.onCloseDrawer!();
@@ -159,9 +164,12 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
             color: Colors.transparent,
             child: InkWell(
               onTap: () {
-                setState(() => _vaultExpanded = !_vaultExpanded);
                 if (!isVaultActive) {
+                  workspaceService.setVaultMode('Documents');
+                  setState(() => _vaultExpanded = true);
                   widget.onSelectTab(3);
+                } else {
+                  setState(() => _vaultExpanded = !_vaultExpanded);
                 }
               },
               borderRadius: BorderRadius.circular(12),
@@ -200,7 +208,7 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Company Vault',
+                        'Companies',
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight:
@@ -230,7 +238,7 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
         if (_vaultExpanded) ...[
           _buildVaultSubItem(
             context,
-            label: 'Documents',
+            label: 'Documents Vault',
             icon: Icons.folder_open_rounded,
             isActive: isVaultActive && activeMode == 'Documents',
             onTap: () {
@@ -455,6 +463,12 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
             icon: Icons.dashboard_outlined,
             activeIcon: Icons.dashboard_rounded,
           ),
+          const SecretarySidebarItem(
+            index: 7,
+            label: 'Calendar',
+            icon: Icons.calendar_month_outlined,
+            activeIcon: Icons.calendar_month_rounded,
+          ),
           SecretarySidebarItem(
             index: 1,
             label: 'Review',
@@ -470,7 +484,7 @@ class _SecretarySidebarState extends State<SecretarySidebar> {
           ),
           const SecretarySidebarItem(
             index: 3,
-            label: 'Company Vault',
+            label: 'Companies',
             icon: Icons.folder_shared_outlined,
             activeIcon: Icons.folder_shared_rounded,
           ),

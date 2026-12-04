@@ -1,0 +1,58 @@
+{
+  "id": "comp-03",
+  "name": "5Luxe Scents Co.",
+  "ssmNo": "202201082918 (1482910-P)",
+  "type": "Sdn Bhd",
+  "incorporationDate": "2022-08-12",
+  "paidUpCapital": "MYR 50,000",
+  "registeredAddress": "Unit 9-02, Block B, Phileo Damansara II, 46350 Petaling Jaya, Selangor",
+  "businessAddress": "No. 42-2, Jalan Eco Forest 6/1C, Eco Forest, 43500 Semenyih, Selangor",
+  "officialEmail": "admin@5luxescents.my",
+  "status": "Active",
+  "assignedFirmId": "firm-01",
+  "assignedFirmName": "SectPro Corporate Services Sdn Bhd",
+  "assignedSecretary": "Lim Mei Ling (MIA)",
+  "assignedSecretaryLicense": "MIA CA 48192",
+  "assignedFirmContact": "+60 3-2148 9920",
+  "assignedFirmEmail": "azman@sectpro.com.my",
+  "annualReturnDeadline": "2026-11-12",
+  "financialStatementsDeadline": "2026-12-15",
+  "subscriptionExpiresAt": "2027-08-12",
+  "subscriptionPlan": "RM 50 / SSM Company",
+  "subscriptionStatus": "Active",
+  "clientContact": "Eidza Binti Jumanis (Director)",
+  "clientEmail": "eidza@5luxescents.my",
+  "directors": [
+    {
+      "name": "Eidza Binti Jumanis",
+      "identification": "910304-10-5842",
+      "role": "Managing Director",
+      "appointedDate": "2022-08-12"
+    }
+  ],
+  "shareholders": [
+    {
+      "shareholder": "Eidza Binti Jumanis",
+      "type": "Ordinary",
+      "numberOfShares": "50,000",
+      "totalShares": "50,000",
+      "percentage": "100%"
+    }
+  ],
+  "statutoryDocuments": [
+    {
+      "id": "doc-10",
+      "title": "Company Constitution (M&AA)",
+      "category": "Statutory",
+      "date": "2022-08-12",
+      "size": "1.9 MB"
+    },
+    {
+      "id": "doc-11",
+      "title": "SSM Section 14 Certificate of Incorporation",
+      "category": "SSM Filing",
+      "date": "2022-08-12",
+      "size": "820 KB"
+    }
+  ]
+}

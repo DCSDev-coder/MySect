@@ -1,0 +1,92 @@
+{
+  "id": "comp-01",
+  "name": "Data Center Specialists Sdn Bhd (M)",
+  "ssmNo": "202101039281 (1429581-X)",
+  "type": "Sdn Bhd (Sendirian Berhad)",
+  "incorporationDate": "2021-06-14",
+  "paidUpCapital": "MYR 250,000",
+  "registeredAddress": "No. 42-2, Jalan Eco Forest 6/1C, Eco Forest, 43500 Semenyih, Selangor",
+  "businessAddress": "No. 42-2, Jalan Eco Forest 6/1C, Eco Forest, 43500 Semenyih, Selangor",
+  "officialEmail": "contact@dcs.com.my",
+  "status": "Active",
+  "assignedFirmId": "firm-01",
+  "assignedFirmName": "SectPro Corporate Services Sdn Bhd",
+  "assignedSecretary": "Lim Mei Ling (MIA)",
+  "assignedSecretaryLicense": "MIA CA 48192",
+  "assignedFirmContact": "+60 3-2148 9920",
+  "assignedFirmEmail": "azman@sectpro.com.my",
+  "annualReturnDeadline": "2026-11-14",
+  "financialStatementsDeadline": "2026-12-31",
+  "subscriptionExpiresAt": "2026-11-14",
+  "subscriptionPlan": "RM 50 / SSM Company",
+  "subscriptionStatus": "Active",
+  "clientContact": "Adam Bin Hamzah (Director)",
+  "clientEmail": "adam@dcs.com.my",
+  "directors": [
+    {
+      "name": "Adam Bin Hamzah",
+      "identification": "880512-14-5521",
+      "role": "Managing Director",
+      "appointedDate": "2021-06-14"
+    },
+    {
+      "name": "Eidza Binti Jumanis",
+      "identification": "910304-10-5842",
+      "role": "Executive Director",
+      "appointedDate": "2021-06-14"
+    }
+  ],
+  "shareholders": [
+    {
+      "shareholder": "Adam Bin Hamzah",
+      "type": "Ordinary",
+      "numberOfShares": "125,000",
+      "totalShares": "250,000",
+      "percentage": "50%"
+    },
+    {
+      "shareholder": "Eidza Binti Jumanis",
+      "type": "Ordinary",
+      "numberOfShares": "125,000",
+      "totalShares": "250,000",
+      "percentage": "50%"
+    }
+  ],
+  "statutoryDocuments": [
+    {
+      "id": "doc-01",
+      "title": "Company Constitution (M&AA)",
+      "category": "Statutory",
+      "date": "2021-06-14",
+      "size": "2.4 MB"
+    },
+    {
+      "id": "doc-02",
+      "title": "SSM Section 14 Certificate of Incorporation",
+      "category": "SSM Filing",
+      "date": "2021-06-14",
+      "size": "850 KB"
+    },
+    {
+      "id": "doc-03",
+      "title": "SSM Corporate Profile (e-Info)",
+      "category": "Statutory",
+      "date": "2026-09-01",
+      "size": "1.1 MB"
+    },
+    {
+      "id": "doc-04",
+      "title": "Section 58 Notice of Appointment of Secretary",
+      "category": "CoSec Lodgement",
+      "date": "2024-03-15",
+      "size": "420 KB"
+    },
+    {
+      "id": "doc-05",
+      "title": "Section 68 Annual Return 2025",
+      "category": "Annual Compliance",
+      "date": "2025-11-10",
+      "size": "3.6 MB"
+    }
+  ]
+}

@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../models/ssm_filing_model.dart';
 import '../../services/secretary_document_service.dart';
 import '../../services/secretary_filing_service.dart';
+import '../../widgets/modern_form_dialog.dart';
+import '../../widgets/searchable_autocomplete_field.dart';
 import 'secretary_filing_detail_page.dart';
 
 class SecretarySubmissionsTab extends StatefulWidget {
@@ -41,139 +43,86 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(
-            'New Client Chat',
-            style:
-                GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCompany,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Client Company',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: companies
-                        .map((c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(
-                                c,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(fontSize: 13),
-                              ),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedCompany = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedTopic,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Topic / Statutory Matter',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: _filingTypes
-                        .map((t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(
-                                t,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(fontSize: 13),
-                              ),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedTopic = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: subjectCtrl,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      labelText: 'Subject',
-                      hintText: 'e.g. Board Resolution Follow-up',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: messageCtrl,
-                    maxLines: 3,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      labelText: 'Message to Client',
-                      hintText: 'Type your message...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ],
+        builder: (ctx, setDialogState) => ModernFormDialog(
+          icon: Icons.chat_bubble_outline_rounded,
+          title: 'New Client Chat',
+          subtitle: 'Start a direct thread with a client company',
+          primaryLabel: 'Start Chat',
+          onPrimaryPressed: () async {
+            final title = subjectCtrl.text.trim().isEmpty
+                ? selectedTopic
+                : subjectCtrl.text.trim();
+            final msg = messageCtrl.text.trim();
+            final profile = SecretaryDocumentService.instance.profile;
+            Navigator.pop(ctx);
+            final created =
+                await SecretaryFilingService.instance.createSubmissionForClient(
+              companyName: selectedCompany,
+              companySsmNo: '202101039281 (1429581-X)',
+              filingType: selectedTopic,
+              title: title,
+              description: msg,
+              deadline: DateFormat('yyyy-MM-dd')
+                  .format(DateTime.now().add(const Duration(days: 14))),
+              secretaryName:
+                  '${profile.name} (${profile.licenseNo.split(' /').first})',
+              firmName: profile.firmName,
+            );
+            if (msg.isNotEmpty) {
+              await SecretaryFilingService.instance.sendSecretaryReply(
+                filingId: created.id,
+                messageText: msg,
+                secretaryName:
+                    '${profile.name} (${profile.licenseNo.split(' /').first})',
+              );
+            }
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SearchableAutocompleteField(
+                labelText: 'Client Company',
+                hintText: 'Type company name...',
+                initialValue: '',
+                options: companies,
+                onSelected: (v) => setDialogState(() => selectedCompany = v),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.poppins()),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final title = subjectCtrl.text.trim().isEmpty
-                    ? selectedTopic
-                    : subjectCtrl.text.trim();
-                final msg = messageCtrl.text.trim();
-                final profile = SecretaryDocumentService.instance.profile;
-                Navigator.pop(ctx);
-                final created =
-                    await SecretaryFilingService.instance.createSubmissionForClient(
-                  companyName: selectedCompany,
-                  companySsmNo: '202101039281 (1429581-X)',
-                  filingType: selectedTopic,
-                  title: title,
-                  description: msg,
-                  deadline: DateFormat('yyyy-MM-dd')
-                      .format(DateTime.now().add(const Duration(days: 14))),
-                  secretaryName:
-                      '${profile.name} (${profile.licenseNo.split(' /').first})',
-                  firmName: profile.firmName,
-                );
-                if (msg.isNotEmpty) {
-                  await SecretaryFilingService.instance.sendSecretaryReply(
-                    filingId: created.id,
-                    messageText: msg,
-                    secretaryName:
-                        '${profile.name} (${profile.licenseNo.split(' /').first})',
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF062AAE),
-                foregroundColor: Colors.white,
+              const SizedBox(height: 14),
+              SearchableAutocompleteField(
+                labelText: 'Topic / Statutory Matter',
+                hintText: 'Type topic...',
+                initialValue: '',
+                options: _filingTypes,
+                onSelected: (v) => setDialogState(() => selectedTopic = v),
               ),
-              child: Text('Start Chat', style: GoogleFonts.poppins()),
-            ),
-          ],
+              const SizedBox(height: 14),
+              const ModernFieldLabel('Subject'),
+              TextField(
+                controller: subjectCtrl,
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: const Color(0xFF0F172A),
+                ),
+                decoration: modernInputDecoration(
+                  hintText: 'e.g. Board Resolution Follow-up',
+                ),
+              ),
+              const SizedBox(height: 14),
+              const ModernFieldLabel('Message to Client'),
+              TextField(
+                controller: messageCtrl,
+                maxLines: 3,
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: const Color(0xFF0F172A),
+                ),
+                decoration: modernInputDecoration(
+                  hintText: 'Type your message...',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

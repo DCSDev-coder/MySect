@@ -123,21 +123,49 @@ class SoaTransaction {
 class NewCompanyRegistration {
   final String id;
   final String proposedName;
+  final String ssmNo;
+  final String entityType;
   final String directorEmail;
   final String registrationLink;
   final DateTime sentAt;
   final DateTime expiresAt;
-  final String status; // Link Sent | Registered
+  final String status; // Link Sent | Pending Approval | Approved | Rejected
 
   const NewCompanyRegistration({
     required this.id,
     required this.proposedName,
+    this.ssmNo = 'Pending SSM',
+    this.entityType = 'Sdn. Bhd.',
     required this.directorEmail,
     required this.registrationLink,
     required this.sentAt,
     required this.expiresAt,
     this.status = 'Link Sent',
   });
+
+  NewCompanyRegistration copyWith({
+    String? id,
+    String? proposedName,
+    String? ssmNo,
+    String? entityType,
+    String? directorEmail,
+    String? registrationLink,
+    DateTime? sentAt,
+    DateTime? expiresAt,
+    String? status,
+  }) {
+    return NewCompanyRegistration(
+      id: id ?? this.id,
+      proposedName: proposedName ?? this.proposedName,
+      ssmNo: ssmNo ?? this.ssmNo,
+      entityType: entityType ?? this.entityType,
+      directorEmail: directorEmail ?? this.directorEmail,
+      registrationLink: registrationLink ?? this.registrationLink,
+      sentAt: sentAt ?? this.sentAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      status: status ?? this.status,
+    );
+  }
 }
 
 class SecretaryDocument {

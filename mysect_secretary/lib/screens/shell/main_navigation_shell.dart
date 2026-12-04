@@ -7,6 +7,7 @@ import '../../widgets/app_top_header.dart';
 import '../../widgets/custom_bottom_nav_bar.dart';
 import '../../widgets/mysect_stroke_logo_loader.dart';
 import '../../widgets/secretary_sidebar.dart';
+import '../calendar/secretary_calendar_page.dart';
 import '../companies/client_companies_tab.dart';
 import '../review_queue/document_intake_queue_tab.dart';
 import '../dashboard/secretary_dashboard_tab.dart';
@@ -32,7 +33,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 6);
+    _currentIndex = widget.initialIndex.clamp(0, 7);
   }
 
   void _onTabSelected(int index) {
@@ -78,13 +79,15 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       case 2:
         return 'Client Chat & Inquiries';
       case 3:
-        return 'Company Vault';
+        return 'Companies';
       case 4:
         return 'Secretary Profile & Credentials';
       case 5:
         return 'Firm Settings & Security';
       case 6:
         return 'Company Billing & SSM Portfolio';
+      case 7:
+        return 'Calendar & Deadlines';
       default:
         return 'Secretary Workspace';
     }
@@ -149,6 +152,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 onNavigateToQueue: () => _onTabSelected(1),
                 onNavigateToCompanies: () => _onTabSelected(3),
                 onNavigateToSubscription: () => _onTabSelected(6),
+                onNavigateToCalendar: () => _onTabSelected(7),
               ),
               const DocumentIntakeQueueTab(),
               const SecretarySubmissionsTab(),
@@ -173,6 +177,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
               const SecretarySettingsPage(isEmbedded: true),
               const SecretarySubscriptionPage(isEmbedded: true),
+              const SecretaryCalendarPage(),
             ];
 
             if (isDesktop) {
@@ -233,9 +238,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             } else if (_currentIndex == 6) {
               headerTitle = 'Company Billing';
               headerSubtitle = 'SSM portfolio & subscription billing';
+            } else if (_currentIndex == 7) {
+              headerTitle = 'Calendar';
+              headerSubtitle = 'All upcoming statutory deadlines';
             }
 
-            final mobileIndex = _currentIndex == 5 ? 4 : _currentIndex;
+            final mobileIndex =
+                (_currentIndex == 5 || _currentIndex == 7) ? 4 : _currentIndex;
 
             return Scaffold(
               backgroundColor: Colors.white,

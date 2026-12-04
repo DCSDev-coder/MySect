@@ -14,6 +14,7 @@ import '../review_queue/document_review_detail_page.dart';
 import 'widgets/company_resolutions_tab.dart';
 import 'widgets/company_soa_tab.dart';
 import 'widgets/company_stamping_tab.dart';
+import '../../widgets/searchable_autocomplete_field.dart';
 
 class CompanyDocumentsFolderPage extends StatefulWidget {
   final String companyName;
@@ -1723,29 +1724,20 @@ class _CompanyDocumentsFolderPageState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<DocumentReviewStatus>(
-                  initialValue: selectedDecision,
-                  decoration: InputDecoration(
-                    labelText: 'Action',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: DocumentReviewStatus.moreDetailsNeeded,
-                      child: Text('Request Details / Reply',
-                          style: GoogleFonts.poppins(fontSize: 13)),
-                    ),
-                    DropdownMenuItem(
-                      value: DocumentReviewStatus.rejected,
-                      child: Text('Reject & Request Replacement',
-                          style: GoogleFonts.poppins(fontSize: 13)),
-                    ),
+                SearchableAutocompleteField(
+                  labelText: 'Action',
+                  hintText: 'Type action...',
+                  initialValue: '',
+                  options: const [
+                    'Request Details / Reply',
+                    'Reject & Request Replacement',
                   ],
-                  onChanged: (v) {
-                    if (v != null) {
-                      setDialogState(() => selectedDecision = v);
-                    }
+                  onSelected: (val) {
+                    setDialogState(() {
+                      selectedDecision = val == 'Reject & Request Replacement'
+                          ? DocumentReviewStatus.rejected
+                          : DocumentReviewStatus.moreDetailsNeeded;
+                    });
                   },
                 ),
                 const SizedBox(height: 12),
@@ -1845,23 +1837,12 @@ class _CompanyDocumentsFolderPageState
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedFolder,
-                  decoration: InputDecoration(
-                    labelText: 'Target Vault Folder',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  items: folders
-                      .map((f) => DropdownMenuItem(
-                            value: f,
-                            child: Text(f,
-                                style: GoogleFonts.poppins(fontSize: 13)),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => selectedFolder = v);
-                  },
+                SearchableAutocompleteField(
+                  labelText: 'Target Vault Folder',
+                  hintText: 'Type folder name...',
+                  initialValue: '',
+                  options: folders,
+                  onSelected: (v) => setDialogState(() => selectedFolder = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -1950,23 +1931,12 @@ class _CompanyDocumentsFolderPageState
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: options.contains(selected) ? selected : options.first,
-                decoration: InputDecoration(
-                  labelText: 'Select Folder',
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                items: options
-                    .map((f) => DropdownMenuItem(
-                          value: f,
-                          child:
-                              Text(f, style: GoogleFonts.poppins(fontSize: 13)),
-                        ))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setDialogState(() => selected = v);
-                },
+              SearchableAutocompleteField(
+                labelText: 'Select Folder',
+                hintText: 'Type folder name...',
+                initialValue: '',
+                options: options,
+                onSelected: (v) => setDialogState(() => selected = v),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -2031,23 +2001,12 @@ class _CompanyDocumentsFolderPageState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: selectedFolder,
-                  decoration: InputDecoration(
-                    labelText: 'Parent Vault Folder',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  items: parentFolders
-                      .map((f) => DropdownMenuItem(
-                            value: f,
-                            child: Text(f, style: GoogleFonts.poppins(fontSize: 13)),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => selectedFolder = v);
-                  },
+                SearchableAutocompleteField(
+                  labelText: 'Parent Vault Folder',
+                  hintText: 'Type parent folder...',
+                  initialValue: '',
+                  options: parentFolders,
+                  onSelected: (v) => setDialogState(() => selectedFolder = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(

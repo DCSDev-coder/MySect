@@ -6,6 +6,7 @@ import '../../models/ssm_filing_model.dart';
 import '../../services/secretary_filing_service.dart';
 import '../../widgets/secretary_sidebar.dart';
 import '../../widgets/secretary_desktop_top_bar.dart';
+import '../../widgets/searchable_autocomplete_field.dart';
 import '../shell/main_navigation_shell.dart';
 
 class DocumentReviewDetailPage extends StatefulWidget {
@@ -574,37 +575,16 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade300),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: selectedReason,
-                        icon: const Icon(Icons.keyboard_arrow_down),
-                        items: rejectionOptions.map((opt) {
-                          return DropdownMenuItem(
-                            value: opt,
-                            child: Text(
-                              opt,
-                              style: GoogleFonts.poppins(fontSize: 12),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setModalState(() {
-                              selectedReason = val;
-                            });
-                          }
-                        },
-                      ),
-                    ),
+                  SearchableAutocompleteField(
+                    labelText: 'Rejection Reason',
+                    hintText: 'Type reason...',
+                    initialValue: '',
+                    options: rejectionOptions,
+                    onSelected: (val) {
+                      setModalState(() {
+                        selectedReason = val;
+                      });
+                    },
                   ),
                   const SizedBox(height: 14),
                   Text(

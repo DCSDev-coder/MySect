@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../models/company_workspace_model.dart';
 import '../../../services/company_workspace_service.dart';
 import '../../../services/secretary_document_service.dart';
+import '../../../widgets/searchable_autocomplete_field.dart';
 
 class SecretaryDocumentsVaultView extends StatefulWidget {
   const SecretaryDocumentsVaultView({super.key});
@@ -64,25 +65,18 @@ class _SecretaryDocumentsVaultViewState
                       ),
                     ),
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: category,
-                      decoration: InputDecoration(
-                        labelText: 'Category',
-                        labelStyle: GoogleFonts.poppins(fontSize: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'SSM Statutory', child: Text('SSM Statutory')),
-                        DropdownMenuItem(value: 'Resolution', child: Text('Resolution')),
-                        DropdownMenuItem(value: 'Stamping', child: Text('Stamping')),
-                        DropdownMenuItem(value: 'Corporate', child: Text('Corporate')),
-                        DropdownMenuItem(value: 'Other', child: Text('Other')),
+                    SearchableAutocompleteField(
+                      labelText: 'Category',
+                      hintText: 'Type category...',
+                      initialValue: '',
+                      options: const [
+                        'SSM Statutory',
+                        'Resolution',
+                        'Stamping',
+                        'Corporate',
+                        'Other',
                       ],
-                      onChanged: (val) {
-                        if (val != null) setDialogState(() => category = val);
-                      },
+                      onSelected: (val) => setDialogState(() => category = val),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -188,33 +182,13 @@ class _SecretaryDocumentsVaultViewState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedCompany,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: 'Select Client Company',
-                        labelStyle: GoogleFonts.poppins(fontSize: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      items: companies
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(
-                                c,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(fontSize: 12),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setDialogState(() => selectedCompany = val);
-                        }
-                      },
+                    SearchableAutocompleteField(
+                      labelText: 'Select Client Company',
+                      hintText: 'Type company name...',
+                      initialValue: '',
+                      options: companies,
+                      onSelected: (val) =>
+                          setDialogState(() => selectedCompany = val),
                     ),
                   ],
                 ),
