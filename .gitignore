@@ -17,9 +17,9 @@ dist/
 admin_cpanel.zip
 
 # Legacy empty folder placeholders
-mobile_app/
-secretary_app/
-admin_website/
+/mobile_app/
+/secretary_app/
+/admin_website/
 
 # Internal documentation and infrastructure specifications
 # Keep the readable Markdown documentation in GitHub, but keep private
