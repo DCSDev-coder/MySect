@@ -25,6 +25,8 @@ class ActiveChatPage extends StatefulWidget {
   final bool isAssistant;
   final String? subtitle;
   final VoidCallback? onResolve;
+  final VoidCallback? onTitleTap;
+  final void Function(String text, String? fileName)? onSendMessage;
 
   const ActiveChatPage({
     super.key,
@@ -34,6 +36,8 @@ class ActiveChatPage extends StatefulWidget {
     this.isAssistant = true,
     this.subtitle,
     this.onResolve,
+    this.onTitleTap,
+    this.onSendMessage,
   });
 
   @override
@@ -98,6 +102,8 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
       _textController.clear();
       _pendingFileName = null;
     });
+
+    widget.onSendMessage?.call(text, attached);
 
     if (widget.isAssistant && !_isResolved) {
       Future.delayed(const Duration(milliseconds: 500), () {
@@ -315,43 +321,67 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: GoogleFonts.poppins(
-                            color: Colors.black,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.auto_awesome,
-                              size: 12,
-                              color: Color(0xFF0284C7),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                widget.subtitle ?? 'MySect AI Assistant',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF0284C7),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: widget.onTitleTap,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  widget.title,
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.black,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                              if (widget.onTitleTap != null) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 20,
+                                  color: Color(0xFF062AAE),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                widget.isAssistant
+                                    ? Icons.auto_awesome
+                                    : Icons.verified_user_rounded,
+                                size: 12,
+                                color: widget.isAssistant
+                                    ? const Color(0xFF0284C7)
+                                    : const Color(0xFF062AAE),
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  widget.subtitle ?? 'MySect AI Assistant',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: widget.isAssistant
+                                        ? const Color(0xFF0284C7)
+                                        : const Color(0xFF062AAE),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (!widget.isResolved) ...[
@@ -364,6 +394,19 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                       ),
                       onSelected: (value) {
                         if (value == 'resolved') {
+                          setState(() => _isResolved = true);
+                          widget.onResolve?.call();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Chat marked as resolved.',
+                                style: GoogleFonts.poppins(fontSize: 12),
+                              ),
+                              backgroundColor: const Color(0xFF059669),
+                            ),
+                          );
+                          Navigator.pop(context);
+                        } else if (value == 'view_resolved') {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
@@ -386,7 +429,27 @@ class _ActiveChatPageState extends State<ActiveChatPage> {
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                'Resolved',
+                                'Mark as Resolved',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'view_resolved',
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.history_rounded,
+                                size: 18,
+                                color: Color(0xFF64748B),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                'View Resolved Chats',
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,

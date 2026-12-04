@@ -59,12 +59,12 @@ class SecretaryAuthPageShell extends StatelessWidget {
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
+                          blurRadius: 28,
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
@@ -96,26 +96,63 @@ class SecretaryAuthPageShell extends StatelessWidget {
                         child: isLandscape
                             ? ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxWidth: 960,
+                                  maxWidth: 880,
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      flex: 4,
-                                      child: Center(
-                                        child: buildIllustration(),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.06),
+                                        blurRadius: 28,
+                                        offset: const Offset(0, 6),
                                       ),
+                                    ],
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          flex: 5,
+                                          child: Container(
+                                            color: const Color(0xFFF8FAFC),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 32,
+                                              vertical: 32,
+                                            ),
+                                            child: Center(
+                                              child: buildIllustration(),
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 1,
+                                          color: Colors.grey.shade100,
+                                        ),
+                                        Expanded(
+                                          flex: 6,
+                                          child: Container(
+                                            color: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 36,
+                                              vertical: 32,
+                                            ),
+                                            child: Center(
+                                              child: ConstrainedBox(
+                                                constraints: const BoxConstraints(
+                                                  maxWidth: 360,
+                                                ),
+                                                child: child,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 32),
-                                    Expanded(
-                                      flex: 5,
-                                      child: Align(
-                                        alignment: Alignment.center,
-                                        child: card,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               )
                             : Column(

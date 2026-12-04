@@ -88,6 +88,33 @@ class _TransactionsPageState extends State<TransactionsPage> {
             child: Column(
               children: [
                 const AppTopHeader(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTopHeader.horizontalPadding,
+                    0,
+                    AppTopHeader.horizontalPadding,
+                    AppTopHeader.titleBottomSpacing,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Submissions',
+                          style: AppTopHeader.pageTitleStyle(),
+                        ),
+                        Text(
+                          'Track submitted files & secretary replies',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
                 // Main Content
                 Expanded(
@@ -100,25 +127,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 8.0),
                       children: [
-                        // Page Title
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Submissions',
-                              style: AppTopHeader.pageTitleStyle(),
-                            ),
-                            Text(
-                              'Track submitted files & secretary replies',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppTopHeader.titleBottomSpacing),
-
                         // Search Bar
                         Container(
                           decoration: BoxDecoration(

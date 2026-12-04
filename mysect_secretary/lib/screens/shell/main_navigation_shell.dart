@@ -13,6 +13,7 @@ import '../dashboard/secretary_dashboard_tab.dart';
 import '../profile/secretary_profile_tab.dart';
 import '../settings/secretary_settings_page.dart';
 import '../settings/secretary_subscription_page.dart';
+import '../submissions/secretary_submissions_tab.dart';
 
 class MainNavigationShell extends StatefulWidget {
   final int initialIndex;
@@ -31,7 +32,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 5);
+    _currentIndex = widget.initialIndex.clamp(0, 6);
   }
 
   void _onTabSelected(int index) {
@@ -75,12 +76,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       case 1:
         return 'Document Review Queue';
       case 2:
-        return 'Company Documents & Vaults';
+        return 'Client Chat & Inquiries';
       case 3:
-        return 'Secretary Profile & Credentials';
+        return 'Company Vault';
       case 4:
-        return 'Firm Settings & Security';
+        return 'Secretary Profile & Credentials';
       case 5:
+        return 'Firm Settings & Security';
+      case 6:
         return 'Company Billing & SSM Portfolio';
       default:
         return 'Secretary Workspace';
@@ -126,7 +129,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       badgeText: 'SSM LICENSED',
       isSyncing: _isSyncing,
       onSync: _handleSync,
-      onProfileTap: () => _onTabSelected(3),
+      onProfileTap: () => _onTabSelected(4),
     );
   }
 
@@ -144,39 +147,22 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             final tabs = [
               SecretaryDashboardTab(
                 onNavigateToQueue: () => _onTabSelected(1),
-                onNavigateToCompanies: () => _onTabSelected(2),
-                onNavigateToSubscription: () {
-                  if (isDesktop) {
-                    _onTabSelected(5);
-                  } else {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const SecretarySubscriptionPage(),
-                      ),
-                    );
-                  }
-                },
+                onNavigateToCompanies: () => _onTabSelected(3),
+                onNavigateToSubscription: () => _onTabSelected(6),
               ),
               const DocumentIntakeQueueTab(),
+              const SecretarySubmissionsTab(),
               const ClientCompaniesTab(),
               SecretaryProfileTab(
                 onNavigateToTab: (idx) {
                   if (isDesktop) {
                     _onTabSelected(idx);
                   } else {
-                    if (idx == 4) {
+                    if (idx == 5) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const SecretarySettingsPage(),
-                        ),
-                      );
-                    } else if (idx == 5) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const SecretarySubscriptionPage(),
                         ),
                       );
                     } else {
@@ -232,22 +218,24 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             String? headerTitle;
             String? headerSubtitle;
 
-            if (_currentIndex == 0) {
-              headerTitle = 'Welcome back, ${service.profile.name}';
-              headerSubtitle = service.profile.firmName;
-            } else if (_currentIndex == 1) {
+            if (_currentIndex == 1) {
               headerTitle = 'Review Queue';
               headerSubtitle = 'Awaiting licensed endorsement';
             } else if (_currentIndex == 2) {
-              headerTitle = 'Client Companies';
-              headerSubtitle = 'Active corporate portfolios';
+              headerTitle = 'Client Chat';
+              headerSubtitle = 'Direct client messaging & inquiries';
             } else if (_currentIndex == 3) {
+              headerTitle = 'Company Documents';
+              headerSubtitle = 'Active corporate portfolios';
+            } else if (_currentIndex == 4) {
               headerTitle = 'Secretary Profile';
               headerSubtitle = 'Practitioner credentials & firm settings';
+            } else if (_currentIndex == 6) {
+              headerTitle = 'Company Billing';
+              headerSubtitle = 'SSM portfolio & subscription billing';
             }
 
-            final mobileIndex =
-                (_currentIndex == 4 || _currentIndex == 5) ? 3 : _currentIndex;
+            final mobileIndex = _currentIndex == 5 ? 4 : _currentIndex;
 
             return Scaffold(
               backgroundColor: Colors.white,
@@ -256,16 +244,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 bottom: false,
                 child: Column(
                   children: [
-                    AppTopHeader(
-                      title: headerTitle,
-                      subtitle: headerSubtitle,
-                      badge: headerBadge,
-                      showNotificationBell: _currentIndex == 0,
-                    ),
+                    if (_currentIndex != 0)
+                      AppTopHeader(
+                        title: headerTitle,
+                        subtitle: headerSubtitle,
+                        badge: headerBadge,
+                        showNotificationBell: false,
+                      ),
                     Expanded(
                       child: MediaQuery.removePadding(
                         context: context,
-                        removeTop: true,
+                        removeTop: _currentIndex != 0,
                         child: Stack(
                           children: [
                             IndexedStack(

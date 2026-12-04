@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../services/company_workspace_service.dart';
 import '../../services/secretary_document_service.dart';
 import '../../models/secretary_subscription_model.dart';
 import '../../services/secretary_compliance_service.dart';
 import '../../models/client_document_model.dart';
 import 'company_documents_folder_page.dart';
+import 'widgets/secretary_documents_vault_view.dart';
 
 class ClientCompaniesTab extends StatefulWidget {
   const ClientCompaniesTab({super.key});
@@ -17,9 +20,14 @@ class ClientCompaniesTab extends StatefulWidget {
 class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
   final SecretaryDocumentService _docService = SecretaryDocumentService.instance;
   final SecretaryComplianceService _compService = SecretaryComplianceService.instance;
+  final CompanyWorkspaceService _workspaceService = CompanyWorkspaceService.instance;
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String _selectedFilter = 'All';
+  String _selectedEntityStatus = 'All'; // All | Dormant | Strike Off
+  String _selectedFilter = 'All'; // All | Action Needed | Pending | Up to Date
+  bool _sortAscending = true; // true: A-Z, false: Z-A
+  bool _isCompactView = false;
   bool _showScrollToTop = false;
 
   @override
@@ -32,6 +40,7 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -55,9 +64,13 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_docService, _compService]),
+      animation: Listenable.merge([_docService, _compService, _workspaceService]),
       builder: (context, _) {
-        final allCompanies = _docService.clientCompanies;
+        final allCompanies = List<String>.from(_docService.clientCompanies)
+          ..sort((a, b) {
+            final cmp = a.toLowerCase().compareTo(b.toLowerCase());
+            return _sortAscending ? cmp : -cmp;
+          });
 
         final filteredCompanies = allCompanies.where((comp) {
           final compDocs = _docService.documents.where((d) => d.companyName == comp).toList();
@@ -77,6 +90,12 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
               isPaidForMonth: true,
             ),
           );
+
+          if (_selectedEntityStatus != 'All') {
+            if (billingCo.status.toLowerCase() != _selectedEntityStatus.toLowerCase()) {
+              return false;
+            }
+          }
 
           if (_searchQuery.isNotEmpty) {
             final q = _searchQuery.toLowerCase();
@@ -162,66 +181,132 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Scalable Search Bar for 20+ companies
-                    Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Center(
-                        child: TextField(
-                          textAlignVertical: TextAlignVertical.center,
-                          onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                          style: GoogleFonts.poppins(fontSize: 12.5),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: 'Search companies (e.g. Data Center, C2 Coffee, 1429581)...',
-                            hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8)),
-                            prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
-                            prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 42),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 16),
-                                    onPressed: () => setState(() => _searchQuery = ''),
-                                  )
-                                : null,
-                            suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 42),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Filter chips: All, Action Needed, Pending, Up to Date
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    if (_workspaceService.vaultMode == 'New Company')
+                      Row(
                         children: [
-                          _buildFilterChip('All', '${allCompanies.length}'),
-                          const SizedBox(width: 8),
-                          _buildFilterChip(
-                            'Action Needed',
-                            '$actionNeededCount',
-                            isWarning: actionNeededCount > 0,
+                          Expanded(
+                            child: Text(
+                              'New Company Registrations',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _buildFilterChip(
-                            'Pending',
-                            '$pendingCompaniesCount',
-                            isPending: pendingCompaniesCount > 0,
+                          ElevatedButton.icon(
+                            onPressed: () => _showSendLinkDialog(context),
+                            icon: const Icon(Icons.link_rounded, size: 16),
+                            label: Text(
+                              'Send Link',
+                              style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF062AAE),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _buildFilterChip('Up to Date', '$upToDateCount'),
                         ],
                       ),
+
+                    if (_workspaceService.vaultMode == 'Documents') ...[
+                    // Search Bar + Single Filter/Sort/View Button
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Center(
+                              child: TextField(
+                                controller: _searchController,
+                                textAlignVertical: TextAlignVertical.center,
+                                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                                style: GoogleFonts.poppins(fontSize: 12.5),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: 'Search companies by name or SSM No...',
+                                  hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8)),
+                                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
+                                  prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 42),
+                                  suffixIcon: _searchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.clear_rounded, size: 16),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() => _searchQuery = '');
+                                          },
+                                        )
+                                      : null,
+                                  suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 42),
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Filter, Sort & View',
+                          child: InkWell(
+                            onTap: () => _showVaultOptionsSheet(
+                              context,
+                              totalCount: allCompanies.length,
+                              actionNeededCount: actionNeededCount,
+                              pendingCount: pendingCompaniesCount,
+                              upToDateCount: upToDateCount,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  height: 42,
+                                  width: 42,
+                                  decoration: BoxDecoration(
+                                    color: (_selectedFilter != 'All' ||
+                                            _selectedEntityStatus != 'All')
+                                        ? const Color(0xFF062AAE)
+                                        : const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: (_selectedFilter != 'All' ||
+                                              _selectedEntityStatus != 'All')
+                                          ? const Color(0xFF062AAE)
+                                          : const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.tune_rounded,
+                                    size: 20,
+                                    color: (_selectedFilter != 'All' ||
+                                            _selectedEntityStatus != 'All')
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                    ],
                   ],
                 ),
               ),
+              if (_workspaceService.vaultMode == 'New Company')
+                Expanded(child: _buildNewCompaniesView(context))
+              else if (_workspaceService.vaultMode == 'Secretary Documents')
+                const Expanded(child: SecretaryDocumentsVaultView())
+              else
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -262,10 +347,13 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
                               ),
                               const SizedBox(height: 14),
                               TextButton(
-                                onPressed: () => setState(() {
-                                  _searchQuery = '';
-                                  _selectedFilter = 'All';
-                                }),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _searchQuery = '';
+                                    _selectedFilter = 'All';
+                                  });
+                                },
                                 child: Text(
                                   'Clear Search & Filter',
                                   style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF062AAE)),
@@ -277,20 +365,50 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
                       );
                     }
 
-                    if (isDesktop) {
-                      return GridView.builder(
+                    if (_isCompactView) {
+                      return ListView.separated(
                         controller: _scrollController,
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 460,
-                          mainAxisSpacing: 16,
-                          crossAxisSpacing: 16,
-                          mainAxisExtent: 232,
-                        ),
                         itemCount: filteredCompanies.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (context, index) {
-                          final compName = filteredCompanies[index];
-                          return _buildCompanyCard(context, compName, isGrid: true);
+                          return _buildCompactCompanyRow(
+                            context,
+                            filteredCompanies[index],
+                          );
+                        },
+                      );
+                    }
+
+                    if (isDesktop) {
+                      final cols = constraints.maxWidth >= 920 ? 3 : 2;
+                      final rowCount = (filteredCompanies.length / cols).ceil();
+                      return ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                        itemCount: rowCount,
+                        itemBuilder: (context, rowIndex) {
+                          final start = rowIndex * cols;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (int c = 0; c < cols; c++) ...[
+                                  if (c > 0) const SizedBox(width: 16),
+                                  Expanded(
+                                    child: start + c < filteredCompanies.length
+                                        ? _buildCompanyCard(
+                                            context,
+                                            filteredCompanies[start + c],
+                                            isGrid: true,
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
                         },
                       );
                     } else {
@@ -313,85 +431,567 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
       },
     );
   }
-  Widget _buildFilterChip(
-    String label,
-    String count, {
-    bool isWarning = false,
-    bool isPending = false,
+  void _showVaultOptionsSheet(
+    BuildContext context, {
+    required int totalCount,
+    required int actionNeededCount,
+    required int pendingCount,
+    required int upToDateCount,
   }) {
-    final isSelected = _selectedFilter == label;
-    Color borderColor;
-    if (isSelected) {
-      borderColor = const Color(0xFF062AAE);
-    } else if (isWarning) {
-      borderColor = const Color(0xFFFECACA);
-    } else if (isPending) {
-      borderColor = const Color(0xFFFDE68A);
-    } else {
-      borderColor = const Color(0xFFE2E8F0);
-    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            void updateState(VoidCallback fn) {
+              setState(fn);
+              setSheetState(() {});
+            }
 
-    Color badgeBg;
-    if (isSelected) {
-      badgeBg = Colors.white.withValues(alpha: 0.25);
-    } else if (isWarning) {
-      badgeBg = const Color(0xFFFEF2F2);
-    } else if (isPending) {
-      badgeBg = const Color(0xFFFEF3C7);
-    } else {
-      badgeBg = Colors.white;
-    }
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Filter, Sort & View',
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            updateState(() {
+                              _selectedEntityStatus = 'All';
+                              _selectedFilter = 'All';
+                              _sortAscending = true;
+                              _isCompactView = false;
+                            });
+                          },
+                          child: Text(
+                            'Reset All',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF062AAE),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'View',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _buildOptionPill(
+                          label: 'Cards',
+                          icon: Icons.grid_view_rounded,
+                          selected: !_isCompactView,
+                          onTap: () => updateState(() => _isCompactView = false),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildOptionPill(
+                          label: 'List',
+                          icon: Icons.view_list_rounded,
+                          selected: _isCompactView,
+                          onTap: () => updateState(() => _isCompactView = true),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Sort By',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _buildOptionPill(
+                          label: 'A–Z',
+                          icon: Icons.sort_by_alpha_rounded,
+                          selected: _sortAscending,
+                          onTap: () => updateState(() => _sortAscending = true),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildOptionPill(
+                          label: 'Z–A',
+                          icon: Icons.sort_by_alpha_rounded,
+                          selected: !_sortAscending,
+                          onTap: () => updateState(() => _sortAscending = false),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Company Status',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final status in const ['All', 'Dormant', 'Strike Off'])
+                          _buildOptionPill(
+                            label: status,
+                            selected: _selectedEntityStatus == status,
+                            onTap: () => updateState(() => _selectedEntityStatus = status),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Document & Compliance Status',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildOptionPill(
+                          label: 'All ($totalCount)',
+                          selected: _selectedFilter == 'All',
+                          onTap: () => updateState(() => _selectedFilter = 'All'),
+                        ),
+                        _buildOptionPill(
+                          label: 'Action Needed ($actionNeededCount)',
+                          selected: _selectedFilter == 'Action Needed',
+                          onTap: () => updateState(() => _selectedFilter = 'Action Needed'),
+                        ),
+                        _buildOptionPill(
+                          label: 'Pending ($pendingCount)',
+                          selected: _selectedFilter == 'Pending',
+                          onTap: () => updateState(() => _selectedFilter = 'Pending'),
+                        ),
+                        _buildOptionPill(
+                          label: 'Up to Date ($upToDateCount)',
+                          selected: _selectedFilter == 'Up to Date',
+                          onTap: () => updateState(() => _selectedFilter = 'Up to Date'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(sheetCtx),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF062AAE),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(
+                          'Done',
+                          style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
-    Color badgeTextColor;
-    if (isSelected) {
-      badgeTextColor = Colors.white;
-    } else if (isWarning) {
-      badgeTextColor = const Color(0xFFDC2626);
-    } else if (isPending) {
-      badgeTextColor = const Color(0xFFD97706);
-    } else {
-      badgeTextColor = const Color(0xFF64748B);
-    }
-
+  Widget _buildOptionPill({
+    required String label,
+    IconData? icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
-      onTap: () => setState(() => _selectedFilter = label),
-      borderRadius: BorderRadius.circular(8),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF062AAE) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: borderColor),
+          color: selected ? const Color(0xFF062AAE) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? const Color(0xFF062AAE) : const Color(0xFFE2E8F0),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: selected ? Colors.white : const Color(0xFF475569)),
+              const SizedBox(width: 5),
+            ],
             Text(
               label,
               style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Text(
-                count,
-                style: GoogleFonts.poppins(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.bold,
-                  color: badgeTextColor,
-                ),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : const Color(0xFF475569),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showSendLinkDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Send Temporary Registration Link',
+            style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  style: GoogleFonts.poppins(fontSize: 12.5),
+                  decoration: InputDecoration(
+                    labelText: 'Proposed / New Company Name',
+                    labelStyle: GoogleFonts.poppins(fontSize: 12),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  style: GoogleFonts.poppins(fontSize: 12.5),
+                  decoration: InputDecoration(
+                    labelText: 'Director / Client Email',
+                    labelStyle: GoogleFonts.poppins(fontSize: 12),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: Text('Cancel', style: GoogleFonts.poppins(fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF062AAE),
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.send_rounded, size: 15),
+              label: Text('Send & Copy Link', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600)),
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty || emailCtrl.text.trim().isEmpty) {
+                  return;
+                }
+                final reg = _workspaceService.sendNewCompanyRegistrationLink(
+                  proposedName: nameCtrl.text.trim(),
+                  directorEmail: emailCtrl.text.trim(),
+                );
+                Clipboard.setData(ClipboardData(text: reg.registrationLink));
+                Navigator.pop(dialogCtx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Temporary link sent & copied: ${reg.registrationLink}',
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    backgroundColor: const Color(0xFF059669),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildNewCompaniesView(BuildContext context) {
+    final regs = _workspaceService.newCompanyRegistrations;
+    if (regs.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEFF6FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.add_business_rounded, color: Color(0xFF062AAE), size: 28),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No New Company Registrations Yet',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tap "Send Link" above to email a temporary registration link to a new company.',
+                style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B)),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemCount: regs.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final reg = regs[index];
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.link_rounded, color: Color(0xFF062AAE), size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      reg.proposedName,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      '${reg.directorEmail} • Expires ${DateFormat('dd MMM, hh:mm a').format(reg.expiresAt)}',
+                      style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      reg.registrationLink,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF062AAE),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Copy Link',
+                icon: const Icon(Icons.copy_rounded, size: 18, color: Color(0xFF475569)),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: reg.registrationLink));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Copied ${reg.registrationLink}', style: GoogleFonts.poppins(fontSize: 12)),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCompactCompanyRow(BuildContext context, String compName) {
+    final compDocs = _docService.documents.where((d) => d.companyName == compName).toList();
+    final pendingCount = compDocs.where((d) => d.status == DocumentReviewStatus.pendingReview).length;
+    final moreDetailsCount = compDocs.where((d) => d.status == DocumentReviewStatus.moreDetailsNeeded).length;
+    final rejectedCount = compDocs.where((d) => d.status == DocumentReviewStatus.rejected).length;
+    final ssmNo = compDocs.isNotEmpty ? compDocs.first.companySsmNo : 'SSM Registered';
+    final companyTasks = _compService.getTasksForCompany(compName);
+    final billingCo = _docService.billingCompanies.firstWhere(
+      (c) => c.name.toLowerCase().trim() == compName.toLowerCase().trim(),
+      orElse: () => SsmBillingCompany(
+        id: '',
+        name: compName,
+        registrationNo: ssmNo,
+        entityType: 'Sdn. Bhd.',
+        onboardedDate: '15 Jan 2024',
+        nextFilingDate: '30 Jun 2026',
+        isPaidForMonth: true,
+      ),
+    );
+
+    final hasActionNeeded = moreDetailsCount > 0 || rejectedCount > 0 || !billingCo.isPaidForMonth;
+    final Color statusColor = hasActionNeeded
+        ? const Color(0xFFDC2626)
+        : (pendingCount > 0 ? const Color(0xFFD97706) : const Color(0xFF059669));
+    final String statusLabel = hasActionNeeded
+        ? 'Action'
+        : (pendingCount > 0 ? '$pendingCount Pending' : 'Up to Date');
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CompanyDocumentsFolderPage(companyName: compName),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      compName,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      ssmNo,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        color: const Color(0xFF64748B),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (companyTasks.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    DateFormat('dd MMM').format(companyTasks.first.dueDate),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1E40AF),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: statusColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+            ],
+          ),
         ),
       ),
     );
@@ -478,7 +1078,7 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: isGrid ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 // Header Row: Folder Emblem, Name & SSM
                 Row(
@@ -633,52 +1233,11 @@ class _ClientCompaniesTabState extends State<ClientCompaniesTab> {
         clipBehavior: Clip.none,
         children: [
           Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 24,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 140),
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.only(top: 4, right: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(6),
-                            topRight: Radius.circular(8),
-                          ),
-                          border: Border(
-                            top: BorderSide(color: Colors.grey.shade300, width: 1),
-                            right: BorderSide(color: Colors.grey.shade300, width: 1),
-                            left: BorderSide(color: Colors.grey.shade300, width: 1),
-                          ),
-                        ),
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.article_outlined, size: 11, color: Colors.grey.shade500),
-                            const SizedBox(width: 4),
-                            Text(
-                              compDocs.isNotEmpty ? '${compDocs.length} Documents' : 'Empty Folder',
-                              style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF475569),
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              isGrid ? Expanded(child: folderCard) : folderCard,
+              const SizedBox(height: 24),
+              folderCard,
             ],
           ),
           Positioned(

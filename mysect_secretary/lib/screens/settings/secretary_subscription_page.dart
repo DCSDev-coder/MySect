@@ -577,93 +577,102 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Badge row
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.verified_rounded,
-                                color: Color(0xFF34D399),
-                                size: 14,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'FLAT RATE BILLING MODEL • ACTIVE',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 0.5,
-                                  ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981)
-                                .withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: const Color(0xFF34D399)
-                                  .withValues(alpha: 0.4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    color: Color(0xFF34D399),
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'FLAT RATE BILLING MODEL • ACTIVE',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          child: Text(
-                            '${service.billingCompanies.length} Active SSM Companies',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF34D399),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981)
+                                    .withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFF34D399)
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Text(
+                                '${service.billingCompanies.length} Active SSM Companies',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF34D399),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
 
-                    // Big Price Callout
+                    // Monthly Total Callout
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.end,
                       children: [
                         Text(
-                          'RM 50.00',
+                          'RM ${totalMonthly.toStringAsFixed(2)}',
                           style: GoogleFonts.poppins(
-                            fontSize: 36,
+                            fontSize: 32,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                             letterSpacing: -1,
                           ),
                         ),
                         Text(
-                          '/ active SSM company / month',
+                          '/ month (${service.billingCompanies.length} × RM 50.00)',
                           style: GoogleFonts.poppins(
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFF93C5FD),
                           ),
@@ -671,67 +680,9 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                       ],
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 14),
 
-                    Text(
-                      'No tier locks. No quota penalties. Manage 1 company or 1,000 companies at the exact same transparent flat rate.',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    // Formula Bar & Key Pillars
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                        ),
-                      ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isNarrow = constraints.maxWidth < 650;
-                          return isNarrow
-                              ? Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _buildFormulaText(
-                                      service.billingCompanies.length,
-                                      totalMonthly,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _buildPillarsRow(),
-                                  ],
-                                )
-                              : Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: _buildFormulaText(
-                                        service.billingCompanies.length,
-                                        totalMonthly,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _buildPillarsRow(),
-                                  ],
-                                );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Real-time Monthly Collection Tracker
+                    // Compact Monthly Collection Tracker
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -752,7 +703,7 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  'May 2026 Plan Collection: RM ${service.collectedMonthlyTotal.toStringAsFixed(2)} / RM ${totalMonthly.toStringAsFixed(2)} (${service.paidCompaniesCount} of ${service.billingCompanies.length} Settled)',
+                                  'Collected: RM ${service.collectedMonthlyTotal.toStringAsFixed(2)} / RM ${totalMonthly.toStringAsFixed(2)} (${service.paidCompaniesCount}/${service.billingCompanies.length})',
                                   style: GoogleFonts.poppins(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -794,73 +745,6 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
               ),
 
               const SizedBox(height: 24),
-
-              // 2. VALUE PROPOSITION PILLARS (Included with every SSM company)
-              Text(
-                'Full Platform Capabilities Included (Zero Surcharges)',
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth > 900;
-                  final cards = [
-                    _buildFeatureCard(
-                      icon: Icons.cloud_done_rounded,
-                      iconColor: const Color(0xFF2563EB),
-                      iconBg: const Color(0xFFEFF6FF),
-                      title: 'Unlimited Secure Cloud Vault',
-                      desc:
-                          'Zero storage tier gates. Every onboarded company receives complete encrypted repository space for all statutory registers & board files.',
-                    ),
-                    _buildFeatureCard(
-                      icon: Icons.group_add_rounded,
-                      iconColor: const Color(0xFF059669),
-                      iconBg: const Color(0xFFECFDF5),
-                      title: 'Unlimited Team & CoSec Seats',
-                      desc:
-                          'Add multiple licensed secretaries, partners, and assistants without any extra per-user seat fees or licenses.',
-                    ),
-                    _buildFeatureCard(
-                      icon: Icons.auto_awesome_rounded,
-                      iconColor: const Color(0xFF7C3AED),
-                      iconBg: const Color(0xFFF5F3FF),
-                      title: 'Digital Review & MBRS Filing Engine',
-                      desc:
-                          'Instant OCR categorization, resolution drafts, and automated Section 68 statutory annual return compliance monitoring.',
-                    ),
-                  ];
-
-                  if (isWide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: cards[0]),
-                        const SizedBox(width: 14),
-                        Expanded(child: cards[1]),
-                        const SizedBox(width: 14),
-                        Expanded(child: cards[2]),
-                      ],
-                    );
-                  } else {
-                    return Column(
-                      children: [
-                        cards[0],
-                        const SizedBox(height: 10),
-                        cards[1],
-                        const SizedBox(height: 10),
-                        cards[2],
-                      ],
-                    );
-                  }
-                },
-              ),
-
-              const SizedBox(height: 32),
 
               // 3. ACTIVE SSM PORTFOLIO BREAKDOWN
               Container(
@@ -912,7 +796,7 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        '${service.billingCompanies.length} Entities',
+                                        '${service.billingCompanies.length} Companies',
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
@@ -991,7 +875,7 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: Text(
-                                              '${service.billingCompanies.length} Entities',
+                                              '${service.billingCompanies.length} Companies',
                                               style: GoogleFonts.poppins(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.bold,
@@ -1057,79 +941,75 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                         vertical: 10,
                       ),
                       color: Colors.white,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Filter Status:',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF475569),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => setState(() => _paymentFilter = 'All'),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _paymentFilter == 'All' ? const Color(0xFF062AAE) : const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                'All Entities (${service.billingCompanies.length})',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _paymentFilter == 'All' ? Colors.white : const Color(0xFF475569),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: () => setState(() => _paymentFilter = 'All'),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: _paymentFilter == 'All' ? const Color(0xFF062AAE) : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'All (${service.billingCompanies.length})',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _paymentFilter == 'All' ? Colors.white : const Color(0xFF475569),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          InkWell(
-                            onTap: () => setState(() => _paymentFilter = 'Paid'),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _paymentFilter == 'Paid' ? const Color(0xFF059669) : const Color(0xFFECFDF5),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFFA7F3D0)),
-                              ),
-                              child: Text(
-                                'Paid This Month (${service.paidCompaniesCount})',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _paymentFilter == 'Paid' ? Colors.white : const Color(0xFF065F46),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () => setState(() => _paymentFilter = 'Paid'),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: _paymentFilter == 'Paid' ? const Color(0xFF059669) : const Color(0xFFECFDF5),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                                ),
+                                child: Text(
+                                  'Paid This Month (${service.paidCompaniesCount})',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _paymentFilter == 'Paid' ? Colors.white : const Color(0xFF065F46),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          InkWell(
-                            onTap: () => setState(() => _paymentFilter = 'Unpaid'),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _paymentFilter == 'Unpaid' ? const Color(0xFFD97706) : const Color(0xFFFFFBEB),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
-                              ),
-                              child: Text(
-                                'Unpaid / Due (${service.unpaidCompaniesCount})',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _paymentFilter == 'Unpaid' ? Colors.white : const Color(0xFF92400E),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () => setState(() => _paymentFilter = 'Unpaid'),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: _paymentFilter == 'Unpaid' ? const Color(0xFFD97706) : const Color(0xFFFFFBEB),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: const Color(0xFFFDE68A)),
+                                ),
+                                child: Text(
+                                  'Unpaid / Due (${service.unpaidCompaniesCount})',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _paymentFilter == 'Unpaid' ? Colors.white : const Color(0xFF92400E),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
 
@@ -1261,187 +1141,127 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              c.name,
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
-                                                color: const Color(0xFF0F172A),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Wrap(
-                                              spacing: 6,
-                                              runSpacing: 4,
-                                              crossAxisAlignment: WrapCrossAlignment.center,
+                                            Row(
+                                              crossAxisAlignment: CrossAxisAlignment.center,
                                               children: [
-                                                Text(
-                                                  'SSM: ${c.registrationNo}',
-                                                  style: GoogleFonts.poppins(
-                                                    fontSize: 11,
-                                                    color: const Color(0xFF64748B),
-                                                  ),
-                                                ),
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 1,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(0xFFF1F5F9),
-                                                    borderRadius: BorderRadius.circular(4),
-                                                  ),
+                                                Expanded(
                                                   child: Text(
-                                                    c.entityType,
+                                                    c.name,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
                                                     style: GoogleFonts.poppins(
-                                                      fontSize: 9.5,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: const Color(0xFF475569),
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: const Color(0xFF0F172A),
                                                     ),
                                                   ),
                                                 ),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: c.isPaidForMonth
+                                                        ? const Color(0xFFECFDF5)
+                                                        : const Color(0xFFFFFBEB),
+                                                    borderRadius: BorderRadius.circular(5),
+                                                    border: Border.all(
+                                                      color: c.isPaidForMonth
+                                                          ? const Color(0xFFA7F3D0)
+                                                          : const Color(0xFFFDE68A),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        c.isPaidForMonth
+                                                            ? Icons.check_circle_rounded
+                                                            : Icons.warning_amber_rounded,
+                                                        size: 10,
+                                                        color: c.isPaidForMonth
+                                                            ? const Color(0xFF059669)
+                                                            : const Color(0xFFD97706),
+                                                      ),
+                                                      const SizedBox(width: 3),
+                                                      Text(
+                                                        c.isPaidForMonth
+                                                            ? 'PAID (RM 50.00)'
+                                                            : 'UNPAID (RM 50.00)',
+                                                        style: GoogleFonts.poppins(
+                                                          fontSize: 9,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: c.isPaidForMonth
+                                                              ? const Color(0xFF065F46)
+                                                              : const Color(0xFF92400E),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    'Next Due: ${c.nextFilingDate}',
+                                                    style: GoogleFonts.poppins(
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w500,
+                                                      color: const Color(0xFF062AAE),
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (!c.isPaidForMonth) ...[
+                                                  ElevatedButton(
+                                                    onPressed: () {
+                                                      service.toggleCompanyPaymentStatus(c.id);
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            'Settled May 2026 plan fee for ${c.name} (RM 50.00 received)',
+                                                            style: GoogleFonts.poppins(fontSize: 12),
+                                                          ),
+                                                          backgroundColor: const Color(0xFF059669),
+                                                        ),
+                                                      );
+                                                    },
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: const Color(0xFF062AAE),
+                                                      foregroundColor: Colors.white,
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                      minimumSize: Size.zero,
+                                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                      elevation: 0,
+                                                    ),
+                                                    child: Text('Mark Paid', style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  IconButton(
+                                                    onPressed: () {
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            'Payment reminder dispatched to ${c.name} directors email.',
+                                                            style: GoogleFonts.poppins(fontSize: 12),
+                                                          ),
+                                                          backgroundColor: const Color(0xFF0284C7),
+                                                        ),
+                                                      );
+                                                    },
+                                                    padding: EdgeInsets.zero,
+                                                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                                    icon: const Icon(Icons.forward_to_inbox_rounded, size: 15, color: Color(0xFF64748B)),
+                                                    tooltip: 'Send Reminder to Director',
+                                                  ),
+                                                ],
                                               ],
                                             ),
                                           ],
                                         ),
                                       ),
                                     ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 12,
-                                    runSpacing: 4,
-                                    children: [
-                                      Text(
-                                        'Onboarded: ${c.onboardedDate}',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 10.5,
-                                          color: const Color(0xFF64748B),
-                                        ),
-                                      ),
-                                      Text(
-                                        'Next Due: ${c.nextFilingDate}',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFF062AAE),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      alignment: WrapAlignment.spaceBetween,
-                                      crossAxisAlignment: WrapCrossAlignment.center,
-                                      children: [
-                                        Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                              decoration: BoxDecoration(
-                                                color: c.isPaidForMonth
-                                                    ? const Color(0xFFECFDF5)
-                                                    : const Color(0xFFFFFBEB),
-                                                borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: c.isPaidForMonth
-                                                      ? const Color(0xFFA7F3D0)
-                                                      : const Color(0xFFFDE68A),
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    c.isPaidForMonth
-                                                        ? Icons.check_circle_rounded
-                                                        : Icons.warning_amber_rounded,
-                                                    size: 12,
-                                                    color: c.isPaidForMonth
-                                                        ? const Color(0xFF059669)
-                                                        : const Color(0xFFD97706),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    c.isPaidForMonth
-                                                        ? 'PAID (RM 50.00)'
-                                                        : 'UNPAID (RM 50.00)',
-                                                    style: GoogleFonts.poppins(
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: c.isPaidForMonth
-                                                          ? const Color(0xFF065F46)
-                                                          : const Color(0xFF92400E),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              c.isPaidForMonth
-                                                  ? '${c.paymentDate ?? "02 May 2026"} • ${c.paymentMethod ?? "FPX"}'
-                                                  : 'Due ${c.dueDate ?? "07 May 2026"} • Outstanding',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 10,
-                                                color: c.isPaidForMonth
-                                                    ? const Color(0xFF64748B)
-                                                    : const Color(0xFFDC2626),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (!c.isPaidForMonth)
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              ElevatedButton(
-                                                onPressed: () {
-                                                  service.toggleCompanyPaymentStatus(c.id);
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Settled May 2026 plan fee for ${c.name} (RM 50.00 received)',
-                                                        style: GoogleFonts.poppins(fontSize: 12),
-                                                      ),
-                                                      backgroundColor: const Color(0xFF059669),
-                                                    ),
-                                                  );
-                                                },
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: const Color(0xFF062AAE),
-                                                  foregroundColor: Colors.white,
-                                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                                  elevation: 0,
-                                                ),
-                                                child: Text('Mark Paid', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold)),
-                                              ),
-                                              IconButton(
-                                                onPressed: () {
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Payment reminder dispatched to ${c.name} directors email.',
-                                                        style: GoogleFonts.poppins(fontSize: 12),
-                                                      ),
-                                                      backgroundColor: const Color(0xFF0284C7),
-                                                    ),
-                                                  );
-                                                },
-                                                icon: const Icon(Icons.forward_to_inbox_rounded, size: 16, color: Color(0xFF64748B)),
-                                                tooltip: 'Send Reminder to Director',
-                                              ),
-                                            ],
-                                          ),
-                                      ],
-                                    ),
                                   ),
                                 ],
                               ),
@@ -1491,14 +1311,6 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                               runSpacing: 4,
                                               crossAxisAlignment: WrapCrossAlignment.center,
                                               children: [
-                                                Text(
-                                                  'SSM: ${c.registrationNo}',
-                                                  style: GoogleFonts.poppins(
-                                                    fontSize: 11,
-                                                    color:
-                                                        const Color(0xFF64748B),
-                                                  ),
-                                                ),
                                                 Container(
                                                   padding: const EdgeInsets
                                                       .symmetric(
@@ -1602,7 +1414,7 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
                                       Text(
                                         c.isPaidForMonth
                                             ? '${c.paymentDate ?? "02 May 2026"} • ${c.paymentMethod ?? "FPX"}'
-                                            : 'Due ${c.dueDate ?? "07 May 2026"} • Outstanding',
+                                            : 'Due ${c.dueDate ?? "07 May 2026"}',
                                         style: GoogleFonts.poppins(
                                           fontSize: 10,
                                           color: c.isPaidForMonth ? const Color(0xFF64748B) : const Color(0xFFDC2626),
@@ -2045,111 +1857,4 @@ class _SecretarySubscriptionPageState extends State<SecretarySubscriptionPage> {
     );
   }
 
-  Widget _buildFormulaText(int count, double total) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Icon(Icons.calculate_outlined, color: Colors.white70, size: 16),
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            '$count Active ${count == 1 ? 'Company' : 'Companies'} × RM 50.00 = RM ${total.toStringAsFixed(2)} / month',
-            style: GoogleFonts.poppins(
-              fontSize: 12.5,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPillarsRow() {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        _buildPillarChip('Unlimited Secure Cloud Vault'),
-        _buildPillarChip('Unlimited Staff Seats'),
-        _buildPillarChip('Full MBRS Engine'),
-      ],
-    );
-  }
-
-  Widget _buildPillarChip(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: GoogleFonts.poppins(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String desc,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  desc,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: const Color(0xFF64748B),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

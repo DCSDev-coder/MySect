@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/secretary_document_service.dart';
 import '../auth/secretary_login_page.dart';
 import '../settings/secretary_settings_page.dart';
-import '../settings/secretary_subscription_page.dart';
 
 class SecretaryProfileTab extends StatelessWidget {
   final ValueChanged<int>? onNavigateToTab;
@@ -271,119 +270,7 @@ class SecretaryProfileTab extends StatelessWidget {
 
               const SizedBox(height: 20),
 
-              // 4. PLAN & COMPANY QUOTA SHORTCUT (Clean, Non-Duplicative)
-              _buildSectionHeader('COMPANY BILLING & PORTFOLIO'),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.receipt_long_rounded,
-                        color: Color(0xFF062AAE),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                service.currentPlan.name,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFECFDF5),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  'ACTIVE',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF047857),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${service.managedCompaniesCount} Active SSM Entities • RM ${(service.managedCompaniesCount * 50).toStringAsFixed(2)} / mo',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: const Color(0xFF64748B),
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed: () {
-                        if (onNavigateToTab != null) {
-                          onNavigateToTab!(5);
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SecretarySubscriptionPage(),
-                            ),
-                          );
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        side: const BorderSide(color: Color(0xFFBFDBFE)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Text(
-                        'Billing →',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF062AAE),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // 5. PRACTICE SETTINGS & PREFERENCES
+              // 4. PRACTICE SETTINGS & PREFERENCES
               _buildSectionHeader('PREFERENCES & FIRM SECURITY'),
               const SizedBox(height: 8),
               Container(
@@ -407,7 +294,7 @@ class SecretaryProfileTab extends StatelessWidget {
                       ),
                       onTap: () {
                         if (onNavigateToTab != null) {
-                          onNavigateToTab!(4);
+                          onNavigateToTab!(5);
                         } else {
                           Navigator.push(
                             context,

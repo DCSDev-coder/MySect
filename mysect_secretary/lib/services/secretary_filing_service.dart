@@ -326,16 +326,7 @@ class SecretaryFilingService extends ChangeNotifier {
         deadline: '2026-12-05',
         status: SsmFilingStatus.waitingSecretaryReview,
         attachedFiles: [],
-        messages: [
-          const SsmMessage(
-            id: 'gen-1',
-            senderName: 'Adam Bin Hamzah',
-            senderRole: 'Managing Director (Client)',
-            text: 'I have a question about my recent document upload.',
-            time: '10:02 AM',
-            isFromSecretary: false,
-          ),
-        ],
+        messages: [],
         timeline: [
           const SsmTimelineStep(
             title: 'Client Inquiry Started',

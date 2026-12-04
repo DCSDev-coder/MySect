@@ -406,7 +406,7 @@ class _SecretaryVerificationPageState extends State<SecretaryVerificationPage> {
   // Desktop Side-by-Side Layout
   Widget _buildDesktopLayout(BuildContext context, BoxConstraints constraints) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5FD),
+      backgroundColor: const Color(0xFFF9FAFB),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -438,12 +438,6 @@ class _SecretaryVerificationPageState extends State<SecretaryVerificationPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Image.asset(
-                              'assets/mysect_logo.png',
-                              width: 130,
-                              fit: BoxFit.contain,
-                            ),
-                            const SizedBox(height: 20),
                             Image.asset(
                               'assets/verify_code.png',
                               height: 145,
@@ -508,23 +502,28 @@ class _SecretaryVerificationPageState extends State<SecretaryVerificationPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    widget.isLoginVerification
-                                        ? 'Enter the 6-digit code dispatched to your email address.'
-                                        : 'Enter the 6-digit code to reset your password.',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade600,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    widget.email,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF062AAE),
+                                  Text.rich(
+                                    TextSpan(
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                        height: 1.4,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: widget.isLoginVerification
+                                              ? 'Enter the 6-digit code dispatched to your email address '
+                                              : 'Enter the 6-digit code to reset your password for ',
+                                        ),
+                                        TextSpan(
+                                          text: widget.email,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF062AAE),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(height: 24),
@@ -628,18 +627,6 @@ class _SecretaryVerificationPageState extends State<SecretaryVerificationPage> {
                                                 color: Colors.white,
                                               ),
                                             ),
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 16),
-
-                                  Center(
-                                    child: Text(
-                                      '256-Bit SSL Encrypted • Statutory Portal',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        color: Colors.grey.shade400,
-                                      ),
                                     ),
                                   ),
                                 ],

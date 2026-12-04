@@ -22,21 +22,26 @@ class MorePage extends StatelessWidget {
         child: Column(
           children: [
             const AppTopHeader(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTopHeader.horizontalPadding,
+                0,
+                AppTopHeader.horizontalPadding,
+                AppTopHeader.titleBottomSpacing,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'More',
+                  style: AppTopHeader.pageTitleStyle(),
+                ),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTopHeader.horizontalPadding,
-                      ),
-                      child: Text(
-                        'More',
-                        style: AppTopHeader.pageTitleStyle(),
-                      ),
-                    ),
-                    const SizedBox(height: AppTopHeader.titleBottomSpacing),
                     _buildProfileHeader(context),
                     const SizedBox(height: 16),
                     _buildSectionHeader('TOOLS & SERVICES'),

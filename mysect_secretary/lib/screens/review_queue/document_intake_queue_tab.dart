@@ -23,7 +23,8 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
   String _searchQuery = '';
   bool _showScrollToTop = false;
   int _activeSegment = 0; // 0 = SSM Filings & Tasks, 1 = Documents
-  String _taskFilter = 'All'; // All, Stamping, Signature, Review, Queries
+  String _taskFilter = 'All'; // All, Overdue, Due Soon, Upcoming, Completed
+  final Set<String> _expandedCompanies = {};
 
   String get _secretaryName {
     final p = _service.profile;
@@ -171,58 +172,98 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                       ),
                     ),
 
-                    // Segmented Switcher: SSM Filings & Tasks vs Documents
+                    // Segmented Switcher: SSM Tasks vs Documents
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: ChoiceChip(
-                                showCheckmark: false,
-                                label: Center(
-                                  child: Text(
-                                    'SSM Tasks (${allFilings.length})',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _activeSegment = 0),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 9),
+                                    decoration: BoxDecoration(
                                       color: _activeSegment == 0
                                           ? Colors.white
-                                          : const Color(0xFF475569),
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                      boxShadow: _activeSegment == 0
+                                          ? [
+                                              BoxShadow(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.05),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'SSM Tasks (${allFilings.length})',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: _activeSegment == 0
+                                              ? const Color(0xFF062AAE)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                                selected: _activeSegment == 0,
-                                selectedColor: const Color(0xFF062AAE),
-                                backgroundColor: const Color(0xFFF8FAFC),
-                                onSelected: (_) =>
-                                    setState(() => _activeSegment = 0),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: ChoiceChip(
-                                showCheckmark: false,
-                                label: Center(
-                                  child: Text(
-                                    'Documents (${allDocs.length})',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _activeSegment = 1),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 9),
+                                    decoration: BoxDecoration(
                                       color: _activeSegment == 1
                                           ? Colors.white
-                                          : const Color(0xFF475569),
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                      boxShadow: _activeSegment == 1
+                                          ? [
+                                              BoxShadow(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.05),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'Documents (${allDocs.length})',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: _activeSegment == 1
+                                              ? const Color(0xFF062AAE)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                                selected: _activeSegment == 1,
-                                selectedColor: const Color(0xFF062AAE),
-                                backgroundColor: const Color(0xFFF8FAFC),
-                                onSelected: (_) =>
-                                    setState(() => _activeSegment = 1),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -293,7 +334,7 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
   }
 
   Widget _buildSsmTasksToolbar() {
-    const filters = ['All', 'Stamping', 'Signature', 'Review', 'Queries'];
+    const filters = ['All', 'Overdue', 'Due Soon', 'Upcoming', 'Completed'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
       child: SingleChildScrollView(
@@ -309,17 +350,19 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
                   label,
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : const Color(0xFF475569),
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected
+                        ? const Color(0xFF062AAE)
+                        : const Color(0xFF64748B),
                   ),
                 ),
                 selected: selected,
-                selectedColor: const Color(0xFF062AAE),
+                selectedColor: const Color(0xFFEFF6FF),
                 backgroundColor: const Color(0xFFF8FAFC),
                 side: BorderSide(
                   color: selected
-                      ? const Color(0xFF062AAE)
-                      : const Color(0xFFE2E8F0),
+                      ? const Color(0xFFBFDBFE)
+                      : Colors.transparent,
                 ),
                 onSelected: (_) => setState(() => _taskFilter = label),
               ),
@@ -330,10 +373,23 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     );
   }
 
+  int _compareByDueUrgency(SsmFiling a, SsmFiling b) {
+    final aOpen = a.status != SsmFilingStatus.completed &&
+        a.status != SsmFilingStatus.lodgedToSsm;
+    final bOpen = b.status != SsmFilingStatus.completed &&
+        b.status != SsmFilingStatus.lodgedToSsm;
+    if (aOpen != bOpen) return aOpen ? -1 : 1;
+
+    final aDate = DateTime.tryParse(a.deadline) ?? DateTime(2099);
+    final bDate = DateTime.tryParse(b.deadline) ?? DateTime(2099);
+    return aDate.compareTo(bDate);
+  }
+
   List<Widget> _buildGroupedSsmTaskSlivers(
     List<SsmFiling> allFilings,
     bool isDesktop,
   ) {
+    final now = DateTime.now();
     final q = _searchQuery.trim().toLowerCase();
     final filtered = allFilings.where((f) {
       if (q.isNotEmpty) {
@@ -343,21 +399,27 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
             f.filingType.toLowerCase().contains(q);
         if (!matchesQuery) return false;
       }
+      final isOpen = f.status != SsmFilingStatus.completed &&
+          f.status != SsmFilingStatus.lodgedToSsm;
+      final daysUntilDue = DateTime.tryParse(f.deadline)?.difference(now).inDays;
+
       switch (_taskFilter) {
-        case 'Stamping':
-          return f.hasStamping ||
-              f.filingType.toLowerCase().contains('stamp');
-        case 'Signature':
-          return f.status == SsmFilingStatus.waitingClientApproval ||
-              f.title.toLowerCase().contains('signature');
-        case 'Review':
-          return f.status == SsmFilingStatus.waitingSecretaryReview;
-        case 'Queries':
-          return f.status == SsmFilingStatus.secretaryReplied;
+        case 'Overdue':
+          return isOpen && daysUntilDue != null && daysUntilDue < 0;
+        case 'Due Soon':
+          return isOpen &&
+              daysUntilDue != null &&
+              daysUntilDue >= 0 &&
+              daysUntilDue <= 7;
+        case 'Upcoming':
+          return isOpen && (daysUntilDue == null || daysUntilDue > 7);
+        case 'Completed':
+          return !isOpen;
         default:
           return true;
       }
-    }).toList();
+    }).toList()
+      ..sort(_compareByDueUrgency);
 
     if (filtered.isEmpty) {
       return [
@@ -397,7 +459,8 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     for (final f in filtered) {
       grouped.putIfAbsent(f.companyName, () => []).add(f);
     }
-    final entries = grouped.entries.toList();
+    final entries = grouped.entries.toList()
+      ..sort((a, b) => _compareByDueUrgency(a.value.first, b.value.first));
 
     return [
       SliverPadding(
@@ -406,67 +469,166 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
           delegate: SliverChildBuilderDelegate(
             (context, index) {
               final entry = entries[index];
+              final companyName = entry.key;
               final tasks = entry.value;
-              final taskLabel =
-                  tasks.length == 1 ? '1 task' : '${tasks.length} tasks';
+              final isExpanded = _expandedCompanies.contains(companyName);
+              final nearestDue = tasks.isNotEmpty ? tasks.first.deadline : '-';
+
+              int overdueCount = 0;
+              int dueSoonCount = 0;
+              int upcomingCount = 0;
+              for (final t in tasks) {
+                final isOpen = t.status != SsmFilingStatus.completed &&
+                    t.status != SsmFilingStatus.lodgedToSsm;
+                if (!isOpen) continue;
+                final daysUntil = DateTime.tryParse(t.deadline)?.difference(now).inDays;
+                if (daysUntil != null && daysUntil < 0) {
+                  overdueCount++;
+                } else if (daysUntil != null && daysUntil >= 0 && daysUntil <= 7) {
+                  dueSoonCount++;
+                } else {
+                  upcomingCount++;
+                }
+              }
+
               return Padding(
-                padding: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.apartment_rounded,
-                                size: 16,
-                                color: Color(0xFF062AAE),
-                              ),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          setState(() {
+                            if (isExpanded) {
+                              _expandedCompanies.remove(companyName);
+                            } else {
+                              _expandedCompanies.add(companyName);
+                            }
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isExpanded
+                                  ? const Color(0xFF062AAE).withValues(alpha: 0.35)
+                                  : const Color(0xFFE2E8F0),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              entry.key,
-                              style: GoogleFonts.poppins(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.apartment_rounded,
+                                    size: 17,
+                                    color: Color(0xFF062AAE),
+                                  ),
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              taskLabel,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF475569),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      companyName,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF0F172A),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text.rich(
+                                      TextSpan(
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                        children: [
+                                          TextSpan(text: 'Due $nearestDue'),
+                                          if (overdueCount > 0) ...[
+                                            const TextSpan(text: '  •  '),
+                                            TextSpan(
+                                              text: '$overdueCount Overdue',
+                                              style: const TextStyle(
+                                                color: Color(0xFFDC2626),
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                          if (dueSoonCount > 0) ...[
+                                            const TextSpan(text: '  •  '),
+                                            TextSpan(
+                                              text: '$dueSoonCount Due Soon',
+                                              style: const TextStyle(
+                                                color: Color(0xFFD97706),
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                          if (upcomingCount > 0) ...[
+                                            const TextSpan(text: '  •  '),
+                                            TextSpan(
+                                              text: '$upcomingCount Upcoming',
+                                              style: const TextStyle(
+                                                color: Color(0xFF062AAE),
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                          if (overdueCount == 0 &&
+                                              dueSoonCount == 0 &&
+                                              upcomingCount == 0)
+                                            const TextSpan(
+                                              text: '  •  All Completed',
+                                              style: TextStyle(
+                                                color: Color(0xFF059669),
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 22,
+                                color: const Color(0xFF64748B),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    ...tasks.map(_buildFilingTaskCard),
+                    if (isExpanded) ...[
+                      const SizedBox(height: 10),
+                      ...tasks.map(_buildFilingTaskCard),
+                    ],
                   ],
                 ),
               );
@@ -768,128 +930,104 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: filing.status.bgColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    filing.status.shortLabel,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: filing.status.color,
-                    ),
-                  ),
-                ),
-                if (isOverdue)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Overdue',
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      filing.referenceNo,
                       style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFDC2626),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF64748B),
                       ),
                     ),
-                  )
-                else if (isDueSoon)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Due Soon',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFD97706),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isOverdue
+                            ? const Color(0xFFFEE2E2)
+                            : isDueSoon
+                                ? const Color(0xFFFEF3C7)
+                                : filing.status.bgColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        isOverdue
+                            ? 'Overdue'
+                            : isDueSoon
+                                ? 'Due Soon'
+                                : filing.status.shortLabel,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: isOverdue
+                              ? const Color(0xFFDC2626)
+                              : isDueSoon
+                                  ? const Color(0xFFD97706)
+                                  : filing.status.color,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              filing.referenceNo,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF062AAE),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              filing.title,
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    filing.filingType,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      color: const Color(0xFF64748B),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  filing.title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF0F172A),
                   ),
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _pickAndSetDeadline(filing),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        filing.status.shortLabel,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          color: const Color(0xFF64748B),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () => _pickAndSetDeadline(filing),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.event_rounded,
-                          size: 12,
-                          color: Color(0xFF062AAE),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.event_rounded,
+                              size: 13,
+                              color: isOverdue
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFF64748B),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Due ${filing.deadline}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: isOverdue
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Due ${filing.deadline}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
               ],
             ),
           ),
@@ -903,83 +1041,155 @@ class _DocumentIntakeQueueTabState extends State<DocumentIntakeQueueTab> {
     required List<ClientDocument> docs,
     required bool isDesktop,
   }) {
-    final fileLabel = docs.length == 1 ? '1 file' : '${docs.length} files';
+    final docKey = 'doc::$companyName';
+    final isExpanded = _expandedCompanies.contains(docKey);
+    final rawDate = docs.isNotEmpty ? docs.first.uploadedAt.trim() : '-';
+    final dueDateOnly = rawDate.contains(' ') ? rawDate.split(' ').first : rawDate;
+    final pendingCount = docs.where((d) => d.status == DocumentReviewStatus.pendingReview).length;
+    final rejectedCount = docs.where((d) => d.status == DocumentReviewStatus.rejected).length;
+    final queryCount = docs.where((d) => d.status == DocumentReviewStatus.moreDetailsNeeded).length;
+
+    final statusSpans = <InlineSpan>[
+      TextSpan(text: 'Due $dueDateOnly'),
+    ];
+    void addStatusSpan(String text, Color color, FontWeight weight) {
+      statusSpans.add(const TextSpan(text: '  •  '));
+      statusSpans.add(TextSpan(
+        text: text,
+        style: TextStyle(color: color, fontWeight: weight),
+      ));
+    }
+
+    if (rejectedCount > 0) {
+      addStatusSpan('$rejectedCount Rejected', const Color(0xFFDC2626), FontWeight.w600);
+    }
+    if (pendingCount > 0) {
+      addStatusSpan('$pendingCount Pending', const Color(0xFFD97706), FontWeight.w600);
+    }
+    if (queryCount > 0) {
+      addStatusSpan('$queryCount Queries', const Color(0xFF062AAE), FontWeight.w600);
+    }
+    if (rejectedCount == 0 && pendingCount == 0 && queryCount == 0) {
+      addStatusSpan('All Approved', const Color(0xFF059669), FontWeight.w500);
+    }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.apartment_rounded,
-                      size: 16,
-                      color: Color(0xFF062AAE),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    companyName,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0F172A),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                setState(() {
+                  if (isExpanded) {
+                    _expandedCompanies.remove(docKey);
+                  } else {
+                    _expandedCompanies.add(docKey);
+                  }
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isExpanded
+                        ? const Color(0xFF062AAE).withValues(alpha: 0.35)
+                        : const Color(0xFFE2E8F0),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    fileLabel,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF475569),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.apartment_rounded,
+                          size: 17,
+                          color: Color(0xFF062AAE),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            companyName,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF0F172A),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text.rich(
+                            TextSpan(
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: const Color(0xFF64748B),
+                              ),
+                              children: statusSpans,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 22,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-          if (isDesktop)
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 460,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 170,
+          if (isExpanded) ...[
+            const SizedBox(height: 10),
+            if (isDesktop)
+              LayoutBuilder(
+                builder: (context, gridConstraints) {
+                  final cols = (gridConstraints.maxWidth / 460).ceil().clamp(1, 3);
+                  final itemWidth =
+                      (gridConstraints.maxWidth - (cols - 1) * 12) / cols;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final doc in docs)
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildDocumentCard(doc, isGrid: true),
+                        ),
+                    ],
+                  );
+                },
+              )
+            else
+              Column(
+                children: [
+                  for (final doc in docs) _buildDocumentCard(doc, isGrid: false),
+                ],
               ),
-              itemCount: docs.length,
-              itemBuilder: (context, i) => _buildDocumentCard(docs[i], isGrid: true),
-            )
-          else
-            Column(
-              children: [
-                for (final doc in docs) _buildDocumentCard(doc, isGrid: false),
-              ],
-            ),
+          ],
         ],
       ),
     );

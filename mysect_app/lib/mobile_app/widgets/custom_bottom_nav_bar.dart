@@ -29,7 +29,8 @@ class CustomBottomNavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedContainer(
-              duration: const Duration(seconds: 3),
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
               height: 3,
               width: isSelected ? 24 : 0,
               decoration: BoxDecoration(

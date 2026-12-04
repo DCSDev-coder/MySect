@@ -52,18 +52,27 @@ class _FilesPageState extends State<FilesPage> {
             child: Column(
               children: [
                 const AppTopHeader(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTopHeader.horizontalPadding,
+                    0,
+                    AppTopHeader.horizontalPadding,
+                    AppTopHeader.titleBottomSpacing,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Files',
+                      style: AppTopHeader.pageTitleStyle(),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Files',
-                          style: AppTopHeader.pageTitleStyle(),
-                        ),
-                        const SizedBox(height: AppTopHeader.titleBottomSpacing),
-
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(

@@ -17,6 +17,7 @@ class SecretarySubmissionsTab extends StatefulWidget {
 
 class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
   String _searchQuery = '';
+  final Set<String> _pinnedFilingIds = {};
 
   static const List<String> _filingTypes = [
     'General Submission & Inquiry',
@@ -191,15 +192,19 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
     return AnimatedBuilder(
       animation: filingService,
       builder: (context, _) {
-        final chats = filingService.filings.where((f) {
+        final filtered = filingService.filings.where((f) {
+          if (f.messages.isEmpty) return false;
           if (_searchQuery.isEmpty) return true;
           final q = _searchQuery.toLowerCase();
-          final lastText =
-              f.messages.isNotEmpty ? f.messages.last.text.toLowerCase() : '';
+          final lastText = f.messages.last.text.toLowerCase();
           return f.companyName.toLowerCase().contains(q) ||
               f.title.toLowerCase().contains(q) ||
               lastText.contains(q);
         }).toList();
+        final chats = [
+          ...filtered.where((f) => _pinnedFilingIds.contains(f.id)),
+          ...filtered.where((f) => !_pinnedFilingIds.contains(f.id)),
+        ];
 
         return Scaffold(
           backgroundColor: isDesktop ? const Color(0xFFF8FAFC) : Colors.white,
@@ -208,41 +213,42 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
             onPressed: _showNewChatDialog,
             backgroundColor: const Color(0xFF062AAE),
             foregroundColor: Colors.white,
+            shape: const CircleBorder(),
             tooltip: 'New Chat',
-            child: const Icon(Icons.add_rounded),
+            child: const Icon(Icons.add_comment_rounded, size: 22),
           ),
           body: RefreshIndicator(
             onRefresh: () => filingService.syncFromBackend(),
             color: const Color(0xFF062AAE),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
-                isDesktop ? 24 : 16,
+                isDesktop ? 24 : 20,
                 10,
-                isDesktop ? 24 : 16,
+                isDesktop ? 24 : 20,
                 96,
               ),
               children: [
-                // Clean Search Bar
+                // Clean Search Bar (matching Chats)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: Colors.grey[200],
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: TextField(
                     onChanged: (v) => setState(() => _searchQuery = v.trim()),
                     style: GoogleFonts.poppins(fontSize: 13),
                     decoration: InputDecoration(
-                      icon: const Icon(Icons.search_rounded,
-                          color: Color(0xFF64748B), size: 20),
+                      icon: const Icon(Icons.search,
+                          color: Colors.grey, size: 20),
                       hintText: 'Search message or client...',
                       hintStyle: GoogleFonts.poppins(
-                          fontSize: 12.5, color: const Color(0xFF64748B)),
+                          fontSize: 13, color: Colors.grey),
                       border: InputBorder.none,
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
                 if (chats.isEmpty)
                   Padding(
@@ -280,124 +286,186 @@ class _SecretarySubmissionsTabState extends State<SecretarySubmissionsTab> {
   }
 
   Widget _buildChatRow(SsmFiling filing) {
+    final isPinned = _pinnedFilingIds.contains(filing.id);
     final lastMsg = filing.messages.isNotEmpty ? filing.messages.last : null;
     final needsReply =
         filing.status == SsmFilingStatus.waitingSecretaryReview &&
-            (lastMsg == null || !lastMsg.isFromSecretary);
+            lastMsg != null &&
+            !lastMsg.isFromSecretary;
     final timeLabel = lastMsg != null
         ? lastMsg.time
         : DateFormat('dd MMM').format(filing.submittedDate);
 
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => SecretaryFilingDetailPage(
-              filingId: filing.id,
-              chatFirst: true,
-            ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: isPinned
+            ? Border.all(color: const Color(0xFFBFDBFE), width: 1.2)
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: Color(0xFFF1F5F9)),
-          ),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 23,
-              backgroundColor: const Color(0xFFEFF6FF),
-              child: Text(
-                _initials(filing.companyName),
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF062AAE),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onLongPress: () {
+            setState(() {
+              if (isPinned) {
+                _pinnedFilingIds.remove(filing.id);
+              } else {
+                _pinnedFilingIds.add(filing.id);
+              }
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                dismissDirection: DismissDirection.down,
+                content: Text(
+                  isPinned
+                      ? 'Unpinned "${filing.companyName}"'
+                      : 'Pinned "${filing.companyName}" to top',
+                  style: GoogleFonts.poppins(fontSize: 12),
+                ),
+                backgroundColor: const Color(0xFF062AAE),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          },
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SecretaryFilingDetailPage(
+                  filingId: filing.id,
+                  chatFirst: true,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          filing.companyName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        timeLabel,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: needsReply
-                              ? const Color(0xFF062AAE)
-                              : const Color(0xFF94A3B8),
-                          fontWeight:
-                              needsReply ? FontWeight.w600 : FontWeight.w400,
-                        ),
-                      ),
-                    ],
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFDBEAFE)),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    filing.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF062AAE),
+                  child: Center(
+                    child: Text(
+                      _initials(filing.companyName),
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF062AAE),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          lastMsg != null
-                              ? '${lastMsg.isFromSecretary ? 'You' : lastMsg.senderName}: ${lastMsg.text}'
-                              : filing.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: const Color(0xFF64748B),
+                      Row(
+                        children: [
+                          if (isPinned) ...[
+                            const Icon(
+                              Icons.push_pin_rounded,
+                              size: 14,
+                              color: Color(0xFF062AAE),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Expanded(
+                            child: Text(
+                              filing.companyName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          Text(
+                            timeLabel,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        filing.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF062AAE),
                         ),
                       ),
-                      if (needsReply) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 9,
-                          height: 9,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF062AAE),
-                            shape: BoxShape.circle,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              lastMsg != null
+                                  ? '${lastMsg.isFromSecretary ? 'You' : lastMsg.senderName}: ${lastMsg.text}'
+                                  : 'No messages yet — tap to start chat',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                color: Colors.grey[600],
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                          if (needsReply) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFDC2626),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '1',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

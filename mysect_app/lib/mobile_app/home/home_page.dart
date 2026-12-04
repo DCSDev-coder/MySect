@@ -8,6 +8,7 @@ import '../transactions/submit_ssm_filing_page.dart';
 import '../files/files_page.dart';
 import '../chat/chat_page.dart';
 import '../more/more_page.dart';
+import '../widgets/company_sidebar.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import '../tasks/document_needed_page.dart';
 import '../tasks/files_to_submit_page.dart';
@@ -1326,9 +1327,12 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
+    final screenSize = MediaQuery.sizeOf(context);
+    final isLandscapeNav =
+        screenSize.width >= 850 ||
+        (screenSize.width > screenSize.height && screenSize.width >= 600);
+
+    final mainContent = Stack(
         children: [
           _selectedCompany == 'Test Enterprise' && _selectedIndex != 0
               ? SafeArea(
@@ -1412,7 +1416,31 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
         ],
-      ),
+      );
+
+    if (isLandscapeNav) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: Row(
+          children: [
+            CompanySidebar(
+              currentIndex: _selectedIndex,
+              onSelectTab: _onTabSelected,
+            ),
+            const VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: Color(0xFFE2E8F0),
+            ),
+            Expanded(child: mainContent),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: mainContent,
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _selectedIndex,
         onTap: _onTabSelected,

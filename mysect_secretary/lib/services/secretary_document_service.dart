@@ -295,7 +295,7 @@ class SecretaryDocumentService extends ChangeNotifier {
     _documents = [
       ClientDocument(
         id: 'DOC-2026-001',
-        title: 'DCS_Management_Accounts_FY2026.pdf',
+        title: 'Management Accounts FY2026',
         originalName: 'DCS_Management_Accounts_FY2026.pdf',
         category: 'Annual Return (Section 68)',
         fileSize: '2.4 MB',
@@ -328,7 +328,7 @@ class SecretaryDocumentService extends ChangeNotifier {
       ),
       ClientDocument(
         id: 'DOC-2026-002',
-        title: 'Dato_Adam_Profile_Resume.pdf',
+        title: 'Director Profile & Resume (Dato Adam)',
         originalName: 'Dato_Adam_Profile_Resume.pdf',
         category: 'Director Appointment (Section 58)',
         fileSize: '1.2 MB',
@@ -376,7 +376,7 @@ class SecretaryDocumentService extends ChangeNotifier {
       ),
       ClientDocument(
         id: 'DOC-2026-003',
-        title: 'Signed_Board_Resolution_S46.pdf',
+        title: 'Signed Board Resolution (Section 46)',
         originalName: 'Signed_Board_Resolution_S46.pdf',
         category: 'Registered Address (Section 46)',
         fileSize: '3.1 MB',

@@ -413,7 +413,7 @@ class _SecretarySettingsPageState extends State<SecretarySettingsPage> {
             body: Row(
               children: [
                 SecretarySidebar(
-                  currentIndex: 4,
+                  currentIndex: 5,
                   onSelectTab: (idx) {
                     Navigator.pushAndRemoveUntil(
                       context,

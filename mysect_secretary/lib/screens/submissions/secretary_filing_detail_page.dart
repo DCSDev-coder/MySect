@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -28,13 +29,6 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
   final TextEditingController _replyController = TextEditingController();
   final List<String> _pendingAttachments = [];
   bool _isSending = false;
-
-  static const List<String> _quickReplies = [
-    'Please upload the signed Board Resolution and Form 48A.',
-    'Draft resolution is ready for Director review and digital sign-off.',
-    'Documents verified. Proceeding to lodge via SSM MBRS portal.',
-    'LHDN stamping endorsed. Certificate attached to your vault.',
-  ];
 
   @override
   void dispose() {
@@ -69,146 +63,83 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
 
   void _showAskDetailsDialog(SsmFiling filing) {
     final detailsCtrl = TextEditingController();
-    String selectedDeadline = filing.deadline;
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(
-            'Ask Client for More Details',
-            style:
-                GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${filing.companyName} • ${filing.referenceNo}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11.5,
-                    color: const Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: detailsCtrl,
-                  maxLines: 3,
-                  autofocus: true,
-                  style: GoogleFonts.poppins(fontSize: 13),
-                  decoration: InputDecoration(
-                    labelText: 'Details / Documents Needed',
-                    hintText:
-                        'e.g. Please upload signed Form 48A and NRIC copy.',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () async {
-                    final parsed = DateTime.tryParse(selectedDeadline);
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate:
-                          parsed ?? DateTime.now().add(const Duration(days: 7)),
-                      firstDate: DateTime(2024),
-                      lastDate: DateTime(2032),
-                    );
-                    if (picked != null) {
-                      setDialogState(() {
-                        selectedDeadline =
-                            DateFormat('yyyy-MM-dd').format(picked);
-                      });
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.event_rounded,
-                            size: 18, color: Color(0xFF062AAE)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Response Deadline: $selectedDeadline',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          'Change',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF062AAE),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.poppins()),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final text = detailsCtrl.text.trim();
-                if (text.isEmpty) return;
-                Navigator.pop(ctx);
-                if (selectedDeadline != filing.deadline) {
-                  await SecretaryFilingService.instance.updateFilingDeadline(
-                    filingId: filing.id,
-                    deadline: selectedDeadline,
-                  );
-                }
-                await SecretaryFilingService.instance.sendSecretaryReply(
-                  filingId: filing.id,
-                  messageText: text,
-                  secretaryName: _secretaryName,
-                );
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Clarification request sent to ${filing.companyName}',
-                      style: GoogleFonts.poppins(fontSize: 12),
-                    ),
-                    backgroundColor: const Color(0xFF062AAE),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF062AAE),
-                foregroundColor: Colors.white,
-              ),
-              child: Text('Send Request', style: GoogleFonts.poppins()),
-            ),
-          ],
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Ask Client for More Details',
+          style:
+              GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold),
         ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${filing.companyName} • ${filing.referenceNo}',
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: detailsCtrl,
+                maxLines: 3,
+                autofocus: true,
+                style: GoogleFonts.poppins(fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Details / Documents Needed',
+                  hintText:
+                      'e.g. Please upload signed Form 48A and NRIC copy.',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: GoogleFonts.poppins()),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final text = detailsCtrl.text.trim();
+              if (text.isEmpty) return;
+              Navigator.pop(ctx);
+              await SecretaryFilingService.instance.sendSecretaryReply(
+                filingId: filing.id,
+                messageText: text,
+                secretaryName: _secretaryName,
+              );
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Clarification request sent to ${filing.companyName}',
+                    style: GoogleFonts.poppins(fontSize: 12),
+                  ),
+                  backgroundColor: const Color(0xFF062AAE),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF062AAE),
+              foregroundColor: Colors.white,
+            ),
+            child: Text('Send Request', style: GoogleFonts.poppins()),
+          ),
+        ],
       ),
     );
   }
@@ -367,12 +298,15 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
           'Mark Lodged to SSM MBRS',
           style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        content: TextField(
-          controller: mbrsCtrl,
-          style: GoogleFonts.poppins(fontSize: 13),
-          decoration: InputDecoration(
-            labelText: 'SSM MBRS Reference Number',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        content: SizedBox(
+          width: 420,
+          child: TextField(
+            controller: mbrsCtrl,
+            style: GoogleFonts.poppins(fontSize: 13),
+            decoration: InputDecoration(
+              labelText: 'SSM MBRS Reference Number',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            ),
           ),
         ),
         actions: [
@@ -404,44 +338,128 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
     final receiptCtrl = TextEditingController(
       text: 'SSM_Official_Receipt_${filing.referenceNo.replaceAll('/', '_')}.pdf',
     );
+    String? pickedFileLabel;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Complete Filing & Issue Receipt',
-          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        content: TextField(
-          controller: receiptCtrl,
-          style: GoogleFonts.poppins(fontSize: 13),
-          decoration: InputDecoration(
-            labelText: 'SSM Acknowledgement / Receipt File',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Complete Filing & Upload SSM Receipt',
+            style:
+                GoogleFonts.poppins(fontSize: 15.5, fontWeight: FontWeight.bold),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: GoogleFonts.poppins()),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await SecretaryFilingService.instance.markCompleted(
-                filingId: filing.id,
-                secretaryName: _secretaryName,
-                receiptFileName: receiptCtrl.text.trim(),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
-              foregroundColor: Colors.white,
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final result = await FilePicker.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+                    );
+                    if (result.isNotEmpty) {
+                      final file = result.first;
+                      final formatted = file.name;
+                      setDialogState(() {
+                        pickedFileLabel = formatted;
+                        receiptCtrl.text = formatted;
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.upload_file_rounded, size: 18),
+                  label: Text(
+                    pickedFileLabel == null
+                        ? 'Upload SSM Receipt (PDF / Image)'
+                        : 'Change Uploaded Receipt',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF062AAE),
+                    side: const BorderSide(color: Color(0xFFBFDBFE)),
+                    minimumSize: const Size(double.infinity, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                if (pickedFileLabel != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle_rounded,
+                            size: 16, color: Color(0xFF059669)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            pickedFileLabel!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF065F46),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: receiptCtrl,
+                  style: GoogleFonts.poppins(fontSize: 12.5),
+                  decoration: InputDecoration(
+                    labelText: 'SSM Receipt File Name',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            child: Text('Mark Completed', style: GoogleFonts.poppins()),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: GoogleFonts.poppins()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final fileName = receiptCtrl.text.trim();
+                if (fileName.isEmpty) return;
+                Navigator.pop(ctx);
+                await SecretaryFilingService.instance.markCompleted(
+                  filingId: filing.id,
+                  secretaryName: _secretaryName,
+                  receiptFileName: fileName,
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF059669),
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Upload & Complete', style: GoogleFonts.poppins()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -527,46 +545,72 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                         ),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                filing.title,
-                                style: GoogleFonts.poppins(
-                                  color: Colors.black,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => _showTaskDocumentsSheet(filing),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
                               ),
-                              const SizedBox(height: 2),
-                              Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF10B981),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      '${filing.companyName} • ${filing.referenceNo}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.grey.shade600,
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          (widget.focusDocumentName != null &&
+                                                  widget.focusDocumentName!
+                                                      .isNotEmpty)
+                                              ? widget.focusDocumentName!
+                                              : filing.title,
+                                          style: GoogleFonts.poppins(
+                                            color: Colors.black,
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 20,
+                                        color: Color(0xFF062AAE),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF10B981),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          '${filing.companyName} • ${filing.referenceNo}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -749,12 +793,10 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                             ),
                           ),
                         ],
-                        _buildMessagesCard(filing),
                       ],
                     ),
                   ),
                 ),
-                _buildReplyComposer(filing),
               ],
             ),
           ),
@@ -792,6 +834,152 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
               _buildAttachmentsCard(filing),
               const SizedBox(height: 14),
               _buildTimelineCard(filing),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showTaskDocumentsSheet(SsmFiling filing) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      filing.title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              Text(
+                '${filing.companyName} • ${filing.referenceNo}',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${filing.filingType} • Due ${filing.deadline}',
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF062AAE),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Documents in this Task (${filing.attachedFiles.length})',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (filing.attachedFiles.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No documents attached to this task yet.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                )
+              else
+                ...filing.attachedFiles.map(
+                  (file) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.description_rounded,
+                          size: 18,
+                          color: Color(0xFF062AAE),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            file,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SecretaryFilingDetailPage(
+                          filingId: filing.id,
+                          chatFirst: false,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(
+                    'Open Full Task Details',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF062AAE),
+                    side: const BorderSide(color: Color(0xFFBFDBFE)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1096,6 +1284,16 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
   }
 
   Widget _buildLifecycleActionsCard(SsmFiling filing) {
+    final isCompleted = filing.status == SsmFilingStatus.completed;
+    final nextStep = switch (filing.status) {
+      SsmFilingStatus.waitingSecretaryReview ||
+      SsmFilingStatus.secretaryReplied =>
+        0,
+      SsmFilingStatus.waitingClientApproval => 1,
+      SsmFilingStatus.lodgedToSsm => 2,
+      SsmFilingStatus.completed => -1,
+    };
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1108,109 +1306,182 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Secretary Statutory Actions',
+            'Actions',
             style: GoogleFonts.poppins(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
             ),
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          const SizedBox(height: 12),
+          _buildActionOptionRow(
+            icon: Icons.draw_rounded,
+            title: 'Send Draft for Approval',
+            subtitle: 'Send statutory draft to client for sign-off',
+            isPrimary: nextStep == 0,
+            enabled: !isCompleted,
+            onTap: () => _showRequestApprovalDialog(filing),
+          ),
+          const SizedBox(height: 8),
+          _buildActionOptionRow(
+            icon: Icons.account_balance_rounded,
+            title: 'Mark Lodged to SSM',
+            subtitle: 'Record submission to SSM MBRS portal',
+            isPrimary: nextStep == 1,
+            enabled: !isCompleted,
+            onTap: () => _showLodgeSsmDialog(filing),
+          ),
+          const SizedBox(height: 8),
+          _buildActionOptionRow(
+            icon: Icons.check_circle_rounded,
+            title: 'Complete & Issue Receipt',
+            subtitle: 'Close task and issue official SSM receipt',
+            isPrimary: nextStep == 2,
+            accentColor: const Color(0xFF059669),
+            enabled: !isCompleted,
+            onTap: () => _showCompleteDialog(filing),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+          ),
+          Text(
+            'Client Follow-up',
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
             children: [
-              ElevatedButton.icon(
-                onPressed: filing.status == SsmFilingStatus.completed
-                    ? null
-                    : () => _showRequestApprovalDialog(filing),
-                icon: const Icon(Icons.draw_rounded, size: 16),
-                label: Text(
-                  'Send Draft for Approval',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: filing.status == SsmFilingStatus.completed
-                    ? null
-                    : () => _showLodgeSsmDialog(filing),
-                icon: const Icon(Icons.account_balance_rounded, size: 16),
-                label: Text(
-                  'Mark Lodged to SSM',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed:
+                      isCompleted ? null : () => _showAskDetailsDialog(filing),
+                  icon: const Icon(Icons.help_outline_rounded, size: 16),
+                  label: Text(
+                    'Ask Details',
+                    style: GoogleFonts.poppins(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF062AAE),
+                    side: const BorderSide(color: Color(0xFFBFDBFE)),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: filing.status == SsmFilingStatus.completed
-                    ? null
-                    : () => _showCompleteDialog(filing),
-                icon: const Icon(Icons.check_circle_rounded, size: 16),
-                label: Text(
-                  'Complete & Issue Receipt',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: filing.status == SsmFilingStatus.completed
-                    ? null
-                    : () => _showAskDetailsDialog(filing),
-                icon: const Icon(Icons.help_outline_rounded, size: 16),
-                label: Text(
-                  'Ask Details',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF062AAE),
-                  side: const BorderSide(color: Color(0xFFBFDBFE)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: filing.status == SsmFilingStatus.completed
-                    ? null
-                    : () => _sendDeadlineReminder(filing),
-                icon: const Icon(Icons.notifications_active_outlined, size: 16),
-                label: Text(
-                  'Remind',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFD97706),
-                  side: const BorderSide(color: Color(0xFFFDE68A)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed:
+                      isCompleted ? null : () => _sendDeadlineReminder(filing),
+                  icon: const Icon(Icons.notifications_active_outlined,
+                      size: 16),
+                  label: Text(
+                    'Remind',
+                    style: GoogleFonts.poppins(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFD97706),
+                    side: const BorderSide(color: Color(0xFFFDE68A)),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildActionOptionRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool isPrimary = false,
+    bool enabled = true,
+    Color accentColor = const Color(0xFF062AAE),
+  }) {
+    final bgColor = !enabled
+        ? const Color(0xFFF8FAFC)
+        : (isPrimary ? accentColor.withValues(alpha: 0.08) : Colors.white);
+    final borderColor = !enabled
+        ? const Color(0xFFE2E8F0)
+        : (isPrimary
+            ? accentColor.withValues(alpha: 0.35)
+            : const Color(0xFFE2E8F0));
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: enabled
+                      ? accentColor.withValues(alpha: 0.12)
+                      : const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: enabled ? accentColor : const Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: enabled
+                            ? const Color(0xFF0F172A)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: enabled ? accentColor : const Color(0xFFCBD5E1),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1428,236 +1699,6 @@ class _SecretaryFilingDetailPageState extends State<SecretaryFilingDetailPage> {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessagesCard(SsmFiling filing) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Client & Secretary Reply Thread (${filing.messages.length})',
-            style: GoogleFonts.poppins(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (filing.messages.isEmpty)
-            Text(
-              'No messages yet. Use the reply box below to message the client director.',
-              style: GoogleFonts.poppins(
-                  fontSize: 12, color: const Color(0xFF64748B)),
-            )
-          else
-            ...filing.messages.map((msg) {
-              final isSec = msg.isFromSecretary;
-              return Align(
-                alignment:
-                    isSec ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isSec
-                        ? const Color(0xFF062AAE)
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            msg.senderName,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: isSec
-                                  ? Colors.white
-                                  : const Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            msg.time,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: isSec
-                                  ? Colors.white70
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        msg.text,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          color: isSec ? Colors.white : const Color(0xFF1E293B),
-                          height: 1.4,
-                        ),
-                      ),
-                      if (msg.attachments.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: msg.attachments
-                              .map(
-                                (a) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isSec
-                                        ? Colors.white.withValues(alpha: 0.16)
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    a,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 10.5,
-                                      color: isSec
-                                          ? Colors.white
-                                          : const Color(0xFF062AAE),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReplyComposer(SsmFiling filing) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: _quickReplies
-                  .map(
-                    (q) => Padding(
-                      padding: const EdgeInsets.only(right: 8, bottom: 8),
-                      child: ActionChip(
-                        label: Text(
-                          q,
-                          style: GoogleFonts.poppins(fontSize: 11),
-                        ),
-                        backgroundColor: const Color(0xFFF8FAFC),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        onPressed: () {
-                          _replyController.text = q;
-                        },
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          if (_pendingAttachments.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Wrap(
-                spacing: 6,
-                children: _pendingAttachments
-                    .map(
-                      (a) => Chip(
-                        label: Text(a, style: GoogleFonts.poppins(fontSize: 11)),
-                        onDeleted: () =>
-                            setState(() => _pendingAttachments.remove(a)),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          Row(
-            children: [
-              IconButton(
-                onPressed: () =>
-                    _showAddAttachmentDialog(filing, attachToMessage: true),
-                icon: const Icon(Icons.attach_file_rounded,
-                    color: Color(0xFF062AAE)),
-                tooltip: 'Attach file to reply',
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _replyController,
-                  minLines: 1,
-                  maxLines: 3,
-                  style: GoogleFonts.poppins(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Reply to client director...',
-                    hintStyle: GoogleFonts.poppins(
-                        fontSize: 12.5, color: const Color(0xFF94A3B8)),
-                    filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: _isSending ? null : () => _sendReply(filing),
-                icon: const Icon(Icons.send_rounded, size: 16),
-                label: Text(
-                  'Send',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF062AAE),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/shell/loading_page.dart';
+import 'widgets/app_responsive.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +25,7 @@ class MySectSecretaryApp extends StatelessWidget {
         ),
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
-        textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
+        textTheme: AppResponsive.textTheme(Theme.of(context).textTheme),
         appBarTheme: AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: Colors.black87,
@@ -37,6 +38,13 @@ class MySectSecretaryApp extends StatelessWidget {
           ),
         ),
       ),
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        return MediaQuery(
+          data: AppResponsive.applyResponsiveTextScale(context),
+          child: child,
+        );
+      },
       home: home ?? const LoadingPage(),
     );
   }
